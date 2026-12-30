@@ -3,9 +3,9 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import type { HostCatalogEntry, HostProfile } from '../../host-catalog/host-profile'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 
-export type HomeTabHostId = 'usage' | 'automations'
+export type HomeTabHostId = 'automations'
 
-const HOME_TAB_HOST_IDS: readonly HomeTabHostId[] = ['usage', 'automations']
+const HOME_TAB_HOST_IDS: readonly HomeTabHostId[] = ['automations']
 const STORAGE_READ_TIMEOUT_MS = 3_000
 
 function storageKey(tab: HomeTabHostId): string {
@@ -53,23 +53,19 @@ const INITIAL_ENTRY: HomeTabHostEntry = {
 }
 
 let snapshot: Record<HomeTabHostId, HomeTabHostEntry> = {
-  usage: INITIAL_ENTRY,
   automations: INITIAL_ENTRY
 }
 
 const listeners = createListenerSet()
-const writeRevision: Record<HomeTabHostId, number> = { usage: 0, automations: 0 }
+const writeRevision: Record<HomeTabHostId, number> = { automations: 0 }
 // Last value confirmed on disk per tab; stays stale after a rejected write so re-picking retries.
 const persistedId: Record<HomeTabHostId, string | null | undefined> = {
-  usage: undefined,
   automations: undefined
 }
 const writeChain: Record<HomeTabHostId, Promise<void>> = {
-  usage: Promise.resolve(),
   automations: Promise.resolve()
 }
 const hydrationPromises: Record<HomeTabHostId, Promise<void> | null> = {
-  usage: null,
   automations: null
 }
 

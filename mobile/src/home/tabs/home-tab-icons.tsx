@@ -1,5 +1,5 @@
 // Bottom tab bar glyphs only: outline when idle, solid when active. Row avatars keep their own icons.
-import Svg, { Circle, Path } from 'react-native-svg'
+import Svg, { Path } from 'react-native-svg'
 import { Bell, Files, ListTodo, Zap, type LucideIcon } from 'lucide-react-native'
 import { BOT_EYES_PATH, BOT_FACE_PATH } from '../../../../src/shared/bots/avatars/bot-face-glyph'
 import type { HomeBarItemId } from './home-tabs'
@@ -74,29 +74,6 @@ function SessionsIcon({ size, color, active }: HomeTabIconProps) {
   )
 }
 
-const GAUGE_ARC = 'M4.206 18.75A9 9 0 1 1 19.794 18.75'
-const GAUGE_NEEDLE = 'M12 14.25L16.066 10.184'
-const GAUGE_NEEDLE_CUTOUT =
-  'M12.718 12.118L15.359 9.477A1 1 0 0 1 16.773 10.891L14.132 13.532A2.25 2.25 0 1 1 12.718 12.118Z'
-
-function UsageIcon({ size, color, active }: HomeTabIconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      {active ? (
-        <>
-          <Path fill={color} fillRule="evenodd" d={`${GAUGE_ARC}Z${GAUGE_NEEDLE_CUTOUT}`} />
-          <Path {...OUTLINE} stroke={color} d={`${GAUGE_ARC}Z`} />
-        </>
-      ) : (
-        <>
-          <Path {...OUTLINE} stroke={color} d={GAUGE_ARC + GAUGE_NEEDLE} />
-          <Circle cx={12} cy={14.25} r={1.5} fill={color} />
-        </>
-      )}
-    </Svg>
-  )
-}
-
 function lucideTabIcon(Icon: LucideIcon) {
   return function LucideTabIcon({ size, color, active }: HomeTabIconProps) {
     return <Icon size={size} color={color} strokeWidth={1.5} fill={active ? color : 'none'} />
@@ -124,7 +101,6 @@ export const HOME_TAB_ICONS: Record<HomeBarItemId, (props: HomeTabIconProps) => 
     feed: FeedIcon,
     bots: BotsIcon,
     agents: SessionsIcon,
-    usage: UsageIcon,
     activity: lucideTabIcon(Bell),
     automations: lucideTabIcon(Zap),
     tasks: lucideTabIcon(ListTodo),

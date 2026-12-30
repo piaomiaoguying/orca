@@ -8,7 +8,6 @@ import { useBackClaim } from '../navigation/use-back-claim'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { startsWithSignIn, usePhoneAccountState } from '../account/phone-account'
 import { AccountStartScreen } from '../account/screens/AccountStartScreen'
-import { useOpenMobileAccounts } from '../accounts/use-open-mobile-accounts'
 import { ActionSheetModal } from '../components/sheets/ActionSheetModal'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { getHostListActionSheetActions } from '../host-list-action-sheet-actions'
@@ -57,7 +56,6 @@ import { MobileHomeFab } from './tabs/MobileHomeFab'
 import { MobileHomeFeedTab } from './tabs/MobileHomeFeedTab'
 import { MobileHomeNavigation } from './tabs/MobileHomeNavigation'
 import { HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
-import { MobileHomeUsageTab } from './tabs/MobileHomeUsageTab'
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
 const FAB_CLEARANCE = 56 + spacing.lg + 6 + spacing.md
@@ -95,7 +93,6 @@ export function MobileHomeScreen() {
   const insets = useSafeAreaInsets()
   const openMobileHostEdit = useOpenMobileHostEdit()
   const openMobileAutomations = useOpenMobileAutomations()
-  const openMobileAccounts = useOpenMobileAccounts()
   const disconnectHostClient = useDisconnectHostClient()
   const forgetHostClient = useForgetHostClient()
   const queryClient = useQueryClient()
@@ -345,20 +342,6 @@ export function MobileHomeScreen() {
                     onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
                     segment={sessionsTab.segment}
                     onSegmentChange={sessionsTab.setSegment}
-                  />
-                ) : id === 'usage' ? (
-                  <MobileHomeUsageTab
-                    active={id === tab}
-                    hosts={sortedHosts}
-                    connectedHosts={data.connectedHosts}
-                    hostCatalog={data.hostCatalog}
-                    hostCatalogLoaded={data.hostCatalogLoaded}
-                    hostCatalogAuthoritative={data.hostCatalogAuthoritative}
-                    hostStates={data.hostStates}
-                    accountsByHost={data.accountsByHost}
-                    stats={data.stats}
-                    bottomInset={spacing.xl}
-                    onOpenAccounts={openMobileAccounts}
                   />
                 ) : id === 'activity' ? (
                   <MobileHomeActivityTab

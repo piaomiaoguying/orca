@@ -1,3 +1,4 @@
+import { DICTATION_ENABLED } from '../../local-alert-fork'
 import {
   useCallback,
   useRef,
@@ -46,7 +47,7 @@ export function useLauncherDictation(args: {
   const [setupShown, setSetupShown] = useState(false)
   const [dictationMode, setDictationMode] = useState<string | undefined>('toggle')
   const captureAvailable = useDictationCaptureAvailable()
-  const [enabled, setEnabled] = useState(true)
+  const [enabled, setEnabled] = useState(DICTATION_ENABLED)
   const activeHandleRef = useRef<string | null>(null)
   const dictationRouteContextRef: MobileScreenDictationScope['dictationRouteContextRef'] =
     useRef(null)

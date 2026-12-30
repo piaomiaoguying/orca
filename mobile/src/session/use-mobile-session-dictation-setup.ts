@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
+import { DICTATION_ENABLED } from '../local-alert-fork'
 import { DictationSetupPollController } from '../dictation/dictation-setup-poll-controller'
 import { usePhoneDictationReady } from '../dictation/recording/use-phone-dictation-ready'
 import {
@@ -38,7 +39,7 @@ export function useMobileSessionDictationSetup(
   const phoneDictation = usePhoneDictationReady()
   const [hostMicHidden, setHostMicHidden] = useState(false)
   useEffect(() => {
-    setDictationEnabled(phoneDictation.phoneKeepsMic || !hostMicHidden)
+    setDictationEnabled(DICTATION_ENABLED && (phoneDictation.phoneKeepsMic || !hostMicHidden))
   }, [hostMicHidden, phoneDictation.phoneKeepsMic, setDictationEnabled])
 
   // The host's filler switch and this worktree's terms, kept from its last setup read; fillers on until one says otherwise.

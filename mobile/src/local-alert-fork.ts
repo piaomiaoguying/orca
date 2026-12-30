@@ -7,3 +7,9 @@
  * so alerts still arrive when the phone is in a pocket.
  */
 export const LOCAL_ALERT_FORK = true
+
+/**
+ * Fork build switch: on-screen microphone buttons and voice dictation are turned off. Tapping the
+ * mic used to start local/on-device speech recognition, which this build does not use.
+ */
+export const DICTATION_ENABLED: boolean = false

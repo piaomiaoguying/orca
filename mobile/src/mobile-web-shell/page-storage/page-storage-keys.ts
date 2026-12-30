@@ -94,7 +94,6 @@ const APP_PAGE_STORAGE_KEYS = [
   'orca:homeTabOrder:v1',
   'orca:homeBotPins:v1',
   'orca:feedPreviewLayout:v1',
-  'orca:homeTabHost:usage',
   'orca:homeTabHost:automations',
   'orca:homeWorkspaceView',
   'orca:agentListView',
@@ -114,7 +113,6 @@ const APP_PAGE_PATHNAMES: ReadonlySet<string> = new Set([
   '/terminal-font-settings',
   '/terminal-keys',
   '/notifications',
-  '/voice-settings',
   '/about'
 ])
 

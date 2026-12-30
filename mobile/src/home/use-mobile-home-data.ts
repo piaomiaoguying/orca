@@ -2,9 +2,7 @@ import { useRouteHandoff } from '../navigation/route-handoff'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   replaceEqualDeep,
-  useQueries,
   useQueryClient,
-  type QueryObserverResult
 } from '@tanstack/react-query'
 import { warmUpWebShell } from './warm-up-web-shell'
 import {
@@ -15,9 +13,6 @@ import {
 import { useAgentActivityWrites } from '../agents/use-agent-activity-writes'
 import { activityBotItemsQuery } from '../activity/activity-bot-items-query'
 import { useActivityBotCount } from '../activity/use-activity-bot-items'
-import { accountsSnapshotOptions } from '../accounts/accounts-snapshot-stream'
-import type { AccountsSnapshot } from '../accounts/accounts-snapshot'
-import { HOST_LIST_TARGET, NO_HOST_LIST_INPUT } from '../host-screen/catalog/host-list-queries'
 import { useNow } from '../hooks/use-now'
 import { loadHomeOnboardingSteps } from '../onboarding/home-onboarding'
 import { mobileOnboardingDestination } from '../onboarding/mobile-onboarding-plan'
@@ -34,10 +29,7 @@ import {
   useReadOnFocus
 } from '../account/computers/use-account-computers'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
-import { hostObserverOptions, type HostQuery } from '../query/host-query'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
-import { homeStatsQuery } from '../stats/home-stats-summary-read'
-import { totalHomeStats, type HomeStatsRow } from '../stats/home-stats-total'
 import { useHomeBots } from './bots/use-home-bots'
 import { botAskCount, feedAskRows } from './feed-ask-rows'
 import { useFeedAsks } from './use-feed-asks'
@@ -56,13 +48,6 @@ export type MobileHomeData = ReturnType<typeof useMobileHomeData>
 
 // A paired desktop with its client, or none while Home holds no connection to it (disconnected, never opened).
 type HomeHost = { hostId: string; client: RpcClient | null }
-
-// Home reads one of each per paired desktop. Reads stay on while a desktop connects: the connected edge
-// re-reads them the moment it lands, with no render in between, and a read tried before it is refused at once.
-const homeQueryOptions = <TData>(
-  query: HostQuery<typeof NO_HOST_LIST_INPUT, TData>,
-  host: HomeHost
-) => hostObserverOptions(query, host.client, host.hostId, HOST_LIST_TARGET, NO_HOST_LIST_INPUT)
 
 const EMPTY_HOST_CATALOG: HostCatalogEntry[] = []
 
@@ -104,48 +89,6 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
 
   // A hidden Home reads nothing; coming back reads what went stale meanwhile.
   const worktreeInfo = useHomeWorktreeInfo(homeHosts, isLive, homeFocused, hostStates)
-  const statsQueries = useMemo(
-    () => homeHosts.map((host) => homeQueryOptions(homeStatsQuery, host)),
-    [homeHosts]
-  )
-  const combineStats = useCallback(
-    (results: QueryObserverResult<HomeStatsRow>[]): Record<string, HomeStatsRow> =>
-      Object.fromEntries(homeHosts.map(({ hostId }, at) => [hostId, results[at]?.data])),
-    [homeHosts]
-  )
-  const statsByHost = useQueries({
-    queries: statsQueries,
-    combine: combineStats,
-    subscribed: homeFocused
-  })
-  const accountsQueries = useMemo(
-    () => homeHosts.map(({ hostId }) => accountsSnapshotOptions(hostId)),
-    [homeHosts]
-  )
-  // Usage is live: only a snapshot from this connection shows, never a stored or disconnected one.
-  const combineAccounts = useCallback(
-    (results: QueryObserverResult<AccountsSnapshot | null>[]): Record<string, AccountsSnapshot> => {
-      const byHost: Record<string, AccountsSnapshot> = {}
-      homeHosts.forEach(({ hostId }, at) => {
-        const result = results[at]
-        if (
-          result?.data &&
-          hostStates[hostId] === 'connected' &&
-          isLive(hostId, result.dataUpdatedAt)
-        ) {
-          byHost[hostId] = result.data
-        }
-      })
-      return byHost
-    },
-    [homeHosts, hostStates, isLive]
-  )
-  const accountsByHost = useQueries({
-    queries: accountsQueries,
-    combine: combineAccounts,
-    subscribed: homeFocused
-  })
-
   const hasPairedHost = hosts.length > 0
   useEffect(() => {
     if (hasPairedHost) {
@@ -248,8 +191,6 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     () => sortedHosts.filter((host) => hostStates[host.id] === 'connected'),
     [sortedHosts, hostStates]
   )
-  const hostIds = useMemo(() => hosts.map((host) => host.id), [hosts])
-  const stats = useMemo(() => totalHomeStats(statsByHost, hostIds), [statsByHost, hostIds])
   const { autoConnectHostIds, hostAttempts } = connections
   const unreachableHosts = useHomeUnreachableHosts(
     hosts,
@@ -300,7 +241,6 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     needsYou,
     /** The Bots tab's badge: the asks its Needs you lists. */
     botAsks,
-    accountsByHost,
     applyAgentActivity: agentActivity.apply,
     activeAgents,
     activePending,
@@ -322,7 +262,6 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     setHostCatalog: setLoadedHostCatalog,
     sortedHostCatalog,
     sortedHosts,
-    stats,
     unreachableHosts,
     worktreeInfo
   }

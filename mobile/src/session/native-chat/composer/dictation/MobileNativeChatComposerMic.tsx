@@ -22,6 +22,7 @@ import { MobileNativeChatControlSwap } from '../../input/mobile-native-chat-cont
 import { focusMobileNativeChatTextDestination } from '../drafts/mobile-native-chat-draft-inputs'
 import { feedback } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
+import { DICTATION_ENABLED } from '../../../../local-alert-fork'
 
 export type MobileNativeChatMicProps = {
   onMicPress?: () => void
@@ -36,7 +37,29 @@ export type MobileNativeChatMicProps = {
   onMicPressOut?: () => void
 }
 
-export function MobileNativeChatComposerMic({
+type MobileNativeChatComposerMicProps = MobileNativeChatMicProps & {
+  disabled: boolean
+  /** On the control fill, like + beside it; a comment box's mic stays bare. */
+  filled?: boolean
+  /** The launcher's, larger and at full strength. */
+  prominent?: boolean
+  // The composer's ✕ that a held mic may be released over.
+  cancelRef?: RefObject<HostInstance | null>
+  /** Claims dictation for this composer's draft when starting from an unfocused field. */
+  targetScope?: string | null
+}
+
+export function MobileNativeChatComposerMic(
+  props: MobileNativeChatComposerMicProps
+): React.JSX.Element | null {
+  // Fork build: voice input is off; no microphone button is rendered anywhere.
+  if (!DICTATION_ENABLED) {
+    return null
+  }
+  return <MobileNativeChatComposerMicButton {...props} />
+}
+
+function MobileNativeChatComposerMicButton({
   onMicPress,
   micActive = false,
   micStarting = false,
@@ -49,17 +72,7 @@ export function MobileNativeChatComposerMic({
   disabled,
   filled = false,
   prominent = false
-}: MobileNativeChatMicProps & {
-  disabled: boolean
-  /** On the control fill, like + beside it; a comment box's mic stays bare. */
-  filled?: boolean
-  /** The launcher's, larger and at full strength. */
-  prominent?: boolean
-  // The composer's ✕ that a held mic may be released over.
-  cancelRef?: RefObject<HostInstance | null>
-  /** Claims dictation for this composer's draft when starting from an unfocused field. */
-  targetScope?: string | null
-}): React.JSX.Element {
+}: MobileNativeChatComposerMicProps): React.JSX.Element {
   const inputStyles = useThemedStyles(inputStylesSheet)
   const t = useMobileTranslation()
   const live = useContext(MobileDictationLiveContext)

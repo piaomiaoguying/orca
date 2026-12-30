@@ -26,6 +26,7 @@ import {
   MobileDictationRetryButton
 } from '../../../dictation/MobileDictationLiveControls'
 import { MobileDictationLiveContext } from '../../../dictation/mobile-dictation-live-context'
+import { DICTATION_ENABLED } from '../../../local-alert-fork'
 
 type DictationState = {
   readonly isStarting: boolean
@@ -64,6 +65,14 @@ type MobileTerminalLeadingButtonProps = {
 
 /** The mic, or Retry for a recording that failed. */
 export function MobileTerminalInputActions(props: MobileTerminalDictationButtonProps) {
+  // Fork build: voice input is off; no microphone button on the terminal dock either.
+  if (!DICTATION_ENABLED) {
+    return null
+  }
+  return <MobileTerminalInputActionsButton {...props} />
+}
+
+function MobileTerminalInputActionsButton(props: MobileTerminalDictationButtonProps) {
   const live = useContext(MobileDictationLiveContext)
   // A kept failure is cleared by every start and Retry, so it never shows while dictating.
   const failureReason = live?.failureReason ?? null

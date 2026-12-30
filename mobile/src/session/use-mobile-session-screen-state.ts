@@ -1,3 +1,4 @@
+import { DICTATION_ENABLED } from '../local-alert-fork'
 import type { MobileSessionGroups } from './mobile-session-groups'
 import { DEFAULT_TERMINAL_FONT_STYLE } from '../terminal/preferences/terminal-font-style'
 import type { ToastContent } from '../components/feedback/toast-content'
@@ -108,7 +109,7 @@ export function useMobileSessionScreenState(scope: Pick<MobileSessionGroups, 'ro
   const [showDictationSetup, setShowDictationSetup] = useState(false)
   // Only known hold/toggle modes bind mic handlers; preserve unknown/absent host values as inert until setup resolves.
   const [dictationMode, setDictationMode] = useState<string | undefined>('toggle')
-  const [dictationEnabled, setDictationEnabled] = useState(true)
+  const [dictationEnabled, setDictationEnabled] = useState(DICTATION_ENABLED)
   const [toast, setToast] = useState<ToastContent | null>(null)
   const toastHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   return {
