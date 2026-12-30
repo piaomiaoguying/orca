@@ -110,7 +110,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        # Fork workflow tokens are sometimes refused write access; the APK artifact above still exists.
+        # The APK artifact above still exists if GitHub refuses the release with HTTP 403.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -136,7 +136,11 @@ jobs:
             gh release upload "$APK_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$APK_PATH" "$APK_PATH.sha256"
             gh release edit "$APK_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
           else
-            gh release create "$APK_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            # Creating a release with --target <commit> asks the token for workflows:write when that
+            # commit changed .github/workflows, which GITHUB_TOKEN cannot hold (HTTP 403). Point the
+            # release at the branch head instead (--target defaults to the default branch, which
+            # carries the build's workflow file).
+            gh release create "$APK_TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Orca Local $APK_VERSION ($APK_VERSION_CODE)" --notes-file "$notes" \
               "$APK_PATH" "$APK_PATH.sha256"
           fi
