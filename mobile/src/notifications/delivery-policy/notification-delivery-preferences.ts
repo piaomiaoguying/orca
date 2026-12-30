@@ -8,23 +8,37 @@ export type NotificationDeliveryPreferences = {
   suppressWhileViewing: boolean
 }
 
+// Fork build: alerts are local notifications over the paired desktop’s connection, so they never
+// wait for the desktop to be away and never hide the workspace being viewed. Both flags stay off
+// regardless of what an older build stored.
 export const DEFAULT_NOTIFICATION_DELIVERY: NotificationDeliveryPreferences = {
-  onlyWhenDesktopAway: true,
+  onlyWhenDesktopAway: false,
   onlyWhenAgentNeedsInput: false,
   sound: true,
-  suppressWhileViewing: true
+  suppressWhileViewing: false
 }
 
 function decodeNotificationDelivery(raw: string | null): NotificationDeliveryPreferences {
-  if (!raw) {
-    return { ...DEFAULT_NOTIFICATION_DELIVERY }
-  }
-  const stored = JSON.parse(raw) as Record<string, unknown>
   const result = { ...DEFAULT_NOTIFICATION_DELIVERY }
-  for (const key of Object.keys(result) as (keyof NotificationDeliveryPreferences)[]) {
-    if (typeof stored?.[key] === 'boolean') {
-      result[key] = stored[key]
-    }
+  if (!raw) {
+    return result
+  }
+  let stored: Record<string, unknown>
+  try {
+    stored = JSON.parse(raw) as Record<string, unknown>
+  } catch {
+    return result
+  }
+  if (!stored || typeof stored !== 'object') {
+    return result
+  }
+  const needsInput = stored.onlyWhenAgentNeedsInput
+  if (typeof needsInput === 'boolean') {
+    result.onlyWhenAgentNeedsInput = needsInput
+  }
+  const sound = stored.sound
+  if (typeof sound === 'boolean') {
+    result.sound = sound
   }
   return result
 }

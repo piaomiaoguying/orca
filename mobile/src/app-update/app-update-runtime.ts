@@ -3,6 +3,7 @@ import * as Linking from 'expo-linking'
 import { useSyncExternalStore } from 'react'
 import { AppState, Platform } from 'react-native'
 import { OrcaPlayStorePresence } from '../../modules/orca-play-store-presence/src'
+import { LOCAL_ALERT_FORK } from '../local-alert-fork'
 import {
   loadAppUpdatePreferences,
   saveAppUpdateCheck,
@@ -40,7 +41,7 @@ export const isGooglePlayInstall =
 /** The channel that installed this binary. */
 function resolveAppUpdateSource(): AppUpdateSource | null {
   if (Platform.OS === 'android') {
-    if (isGooglePlayInstall) {
+    if (isGooglePlayInstall || LOCAL_ALERT_FORK) {
       return null
     }
     return createGithubReleaseUpdateSource(

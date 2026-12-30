@@ -171,7 +171,7 @@
       "stepProgress": "第 {{step}} 步，共 {{total}} 步"
     },
     "notifications": {
-      "description": "即使应用已关闭，也能收到智能体提醒。提醒通过 Orca 的推送服务及 Apple 或 Google 送达"
+      "description": "Orca 在本机打开并与此手机保持连接时，智能体提醒会以本地通知送达"
     },
     "pair": {
       "backToHome": "返回首页",
@@ -3768,7 +3768,7 @@
     },
     "notificationDeliverySection": {
       "onlyWhenAgentNeedsInput": "仅在智能体需要我时",
-      "pauseFooter": "7 天未打开此应用后会暂停提醒",
+      "pauseFooter": "Orca 打开并与电脑保持连接时，提醒可正常送达",
       "onlyWhenAwayFromComputer": "仅在我离开时",
       "awayHint": "闲置 3 分钟或已锁屏",
       "needsMeHint": "仅限权限请求和提问",
@@ -5333,7 +5333,7 @@
     "notificationDisplayTest": {
       "accepted": "Orca 推送服务已接受请求。请查看通知",
       "connectDesktop": "请先连接桌面，然后重试",
-      "description": "测试推送送达；推送不可用时，测试本地通知",
+      "description": "从此手机发送一条本地通知，检查提醒能否正常显示",
       "desktopUnreachable": "无法连接到桌面。请重试",
       "loadFailed": "无法加载已配对的桌面",
       "pairDesktop": "请先配对桌面，然后重试",
@@ -5351,9 +5351,9 @@
       "localScheduled": "{{reason}} 已安排本地测试。请检查通知。此测试仅验证显示，不验证智能体提醒是否送达。",
       "disabled": "Orca 中的通知已关闭。请启用通知后重试",
       "osDisabled": "系统设置中的通知已关闭。请允许通知后重试",
-      "noToken": "此手机上没有可用的推送令牌。",
+      "noToken": "此版本已停用远程推送。",
       "registrationPending": "此桌面端的推送注册尚未就绪。请稍后重试。",
-      "liveFallbackScheduled": "{{reason}} 已安排本地测试。请检查通知。Orca 运行且保持连接时，可接收实时提醒",
+      "liveFallbackScheduled": "{{reason}} 已安排本地测试。请检查通知。两端 Orca 均打开并保持连接时，提醒可正常送达",
       "needsNewerOrca": "推送通知需要更新的版本。"
     },
     "notificationSettingsScreen": {

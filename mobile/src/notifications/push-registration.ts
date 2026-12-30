@@ -32,6 +32,8 @@ import {
   type MobilePushToken
 } from './push-registration/push-token'
 import { clearAppIconBadge } from './push-registration/app-icon-badge'
+import { LOCAL_ALERT_FORK } from '../local-alert-fork'
+import { OrcaLocalAlerts } from '../../modules/orca-local-alerts/src'
 
 const REQUEST_TIMEOUT_MS = 5_000
 const REMOVAL_TIMEOUT_MS = 2_000
@@ -267,8 +269,31 @@ async function saveConsent(write: () => Promise<void>): Promise<void> {
 }
 
 // Consent completion covers local persistence; host reconciliation runs in the background.
+// Fork build: the keep-alive foreground service runs only while notifications are enabled.
+async function syncLocalAlertKeepAlive(): Promise<void> {
+  if (!LOCAL_ALERT_FORK || Platform.OS !== 'android' || !OrcaLocalAlerts) {
+    return
+  }
+  let enabled = false
+  try {
+    enabled = await loadPushNotificationsEnabled()
+  } catch {
+    enabled = false
+  }
+  try {
+    if (enabled) {
+      OrcaLocalAlerts.start()
+    } else {
+      OrcaLocalAlerts.stop()
+    }
+  } catch {
+    // A refused start leaves the app without background delivery; the next resume retries.
+  }
+}
+
 export async function setRemotePushEnabled(enabled: boolean): Promise<void> {
   await saveConsent(() => savePushNotificationsEnabled(enabled))
+  void syncLocalAlertKeepAlive()
   try {
     await mutateRecords((current) => {
       if (!enabled) {
@@ -334,7 +359,11 @@ export function startPushTokenSync(): () => void {
     })
     stopAppState = () => sub.remove()
   }
-  const stopLease = startMobilePushLeaseRenewal(reconcileAllHosts)
+  void syncLocalAlertKeepAlive()
+  const stopLease = startMobilePushLeaseRenewal(() => {
+    void syncLocalAlertKeepAlive()
+    return reconcileAllHosts()
+  })
   const stopToken = addPushTokenListener((token) => {
     tokenPromise = Promise.resolve(token)
     void reconcileAllHosts()

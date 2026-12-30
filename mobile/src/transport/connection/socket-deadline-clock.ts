@@ -1,3 +1,4 @@
+import { LOCAL_ALERT_FORK } from '../../local-alert-fork'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 
 type SocketDeadlineClockReading = { wallMs: number; monotonicMs: number }
@@ -23,7 +24,13 @@ function totalSleepGapMs(now: SocketDeadlineClockReading): number {
   )
 }
 
-export function recordSocketDeadlineAppState(state: string | null | undefined): void {
+export function recordSocketDeadlineAppState(reported: string | null | undefined): void {
+  // Fork build: backgrounded apps keep reconnecting (and their timers running) so the desktop
+  // link stays up for local notifications; a resume still nudges recovery by itself.
+  const state =
+    LOCAL_ALERT_FORK && (reported === 'background' || reported === 'inactive')
+      ? 'active'
+      : reported
   const prevInBackground = inBackground
   if (state === 'background') {
     inBackground = true

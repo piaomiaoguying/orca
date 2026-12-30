@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="orca_local_alerts_channel_name">本地提醒连接</string>
+  <string name="orca_local_alerts_title">Orca Local 正在保持连接</string>
+  <string name="orca_local_alerts_text">保持与电脑的连接，用于接收本地提醒</string>
+</resources>

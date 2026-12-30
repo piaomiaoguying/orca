@@ -1,4 +1,5 @@
 import { AppState, Platform } from 'react-native'
+import { LOCAL_ALERT_FORK } from '../../local-alert-fork'
 import { setKeptBotsRevoked } from '../../bots/hosts/kept-server-bot-listings'
 import { processDeviceStore } from '../../device-store/device-store'
 import { connect } from '../rpc/direct-rpc-connect'
@@ -56,11 +57,18 @@ export function openHostLogicalClient(
   setHostReachesOffLan(host.id, host.relay !== undefined || isTailscaleEndpoint(host.endpoint))
   setHostUsesRelay(host.id, host.relay !== undefined)
   const endpointLifecycle = startMobileEndpointLifecycle(logical, host, onLog)
+  // Fork build: the desktop link stays foreground when Android backgrounds the app, so local
+  // alerts keep arriving; the foreground service keeps the process alive.
+  const alwaysForeground = LOCAL_ALERT_FORK && Platform.OS === 'android'
   let wasBackgrounded = AppState.currentState === 'background'
-  endpointLifecycle.setForeground(AppState.currentState === 'active', false)
+  endpointLifecycle.setForeground(alwaysForeground || AppState.currentState === 'active', false)
   const appStateSubscription = AppState.addEventListener('change', (state) => {
     if (state === 'background') {
       wasBackgrounded = true
+    }
+    if (alwaysForeground) {
+      // App resume still nudges recovery through subscribeConnectionRevivalTriggers.
+      return
     }
     const active = state === 'active'
     const fromBackground = active && wasBackgrounded

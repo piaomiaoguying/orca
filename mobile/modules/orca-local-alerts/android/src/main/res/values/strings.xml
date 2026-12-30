@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="orca_local_alerts_channel_name">Local alerts connection</string>
+  <string name="orca_local_alerts_title">Orca Local is connected</string>
+  <string name="orca_local_alerts_text">Keeping the connection to your desktop for local alerts</string>
+</resources>

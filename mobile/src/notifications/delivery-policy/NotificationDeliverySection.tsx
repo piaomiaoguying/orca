@@ -32,17 +32,9 @@ export function NotificationDeliverySection({ value, disabled, onChange }: Props
     <SettingsSection
       footer={t(
         'notifications.notificationDeliverySection.pauseFooter',
-        'Alerts pause after 7 days without opening this app.'
+        'Alerts arrive while Orca is open and connected to a paired desktop.'
       )}
     >
-      {row(
-        'onlyWhenDesktopAway',
-        t(
-          'notifications.notificationDeliverySection.onlyWhenAwayFromComputer',
-          'Only when I’m away'
-        ),
-        t('notifications.notificationDeliverySection.awayHint', 'Idle for 3 minutes or locked')
-      )}
       {row(
         'onlyWhenAgentNeedsInput',
         t(
@@ -52,13 +44,6 @@ export function NotificationDeliverySection({ value, disabled, onChange }: Props
         t('notifications.notificationDeliverySection.needsMeHint', 'Permissions and questions only')
       )}
       {row('sound', t('notifications.notificationDeliverySection.sound', 'Notification sound'))}
-      {row(
-        'suppressWhileViewing',
-        t(
-          'notifications.notificationDeliverySection.notWhileViewing',
-          'Not for the workspace I’m viewing'
-        )
-      )}
     </SettingsSection>
   )
 }

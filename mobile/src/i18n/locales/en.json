@@ -131,7 +131,7 @@
       "hostClockSkewDuration": "The clock on {{host}} is off by {{duration}}, so Orca’s push service refused it. Set its clock to the correct time and try again.",
       "sendFailed": "Could not send push test.",
       "troubleReceivingAlerts": "Having trouble receiving alerts?",
-      "description": "Test push delivery, or a local notification when push is unavailable.",
+      "description": "Send a local notification from this phone to check alerts are displayed.",
       "sending": "Sending…",
       "sendButton": "Send test notification",
       "troubleshooting": "Troubleshooting",
@@ -140,9 +140,9 @@
       "localScheduled": "{{reason}} Local test scheduled. Check for the notification. This checks display only; it does not verify agent alert delivery.",
       "disabled": "Notifications are turned off in Orca. Enable notifications and try again.",
       "osDisabled": "Notifications are turned off in system settings. Allow notifications and try again.",
-      "noToken": "No push token is available on this phone.",
+      "noToken": "Remote push is turned off in this build.",
       "registrationPending": "Push registration is not ready on this desktop. Try again shortly.",
-      "liveFallbackScheduled": "{{reason}} Local test scheduled. Check for the notification. Live alerts are available while Orca is running and connected.",
+      "liveFallbackScheduled": "{{reason}} Local test scheduled. Check for the notification. Alerts arrive while Orca is open and connected on both devices.",
       "needsNewerOrca": "Push notifications need a newer version."
     },
     "notificationSettingsScreen": {
@@ -418,7 +418,7 @@
       "stepProgress": "Step {{step}} of {{total}}"
     },
     "notifications": {
-      "description": "Get agent alerts even when the app is closed. Delivered through Orca’s push service and Apple or Google."
+      "description": "Get agent alerts as local notifications while Orca is open and connected to this phone."
     },
     "pairConfirm": {
       "pairingFailed": "Pairing failed: {{error}}",
@@ -1398,7 +1398,7 @@
     "notificationDeliverySection": {
       "sound": "Notification sound",
       "onlyWhenAgentNeedsInput": "Only when an agent needs me",
-      "pauseFooter": "Alerts pause after 7 days without opening this app.",
+      "pauseFooter": "Alerts arrive while Orca is open and connected to a paired desktop.",
       "onlyWhenAwayFromComputer": "Only when I’m away",
       "awayHint": "Idle for 3 minutes or locked",
       "needsMeHint": "Permissions and questions only",
