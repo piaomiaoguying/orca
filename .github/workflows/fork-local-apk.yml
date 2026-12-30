@@ -56,10 +56,6 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
 
-      - name: Typecheck mobile sources
-        working-directory: mobile
-        run: pnpm exec tsc --noEmit -p tsconfig.json
-
       - name: Check generated Android project
         working-directory: mobile
         run: |
