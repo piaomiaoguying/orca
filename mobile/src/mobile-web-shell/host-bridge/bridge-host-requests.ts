@@ -15,8 +15,36 @@ import type { BridgeClientMessage } from '../bridge/protocol/bridge-envelope'
 import { BridgeHostDisposedError } from './bridge-host-errors'
 import { isBridgeNativeMethod } from '../bridge/native-capabilities/bridge-native-verbs'
 import { substituteBridgePageClientIdentity } from '../bridge/client-state/bridge-page-client-identity'
+import { DICTATION_ENABLED } from '../../local-alert-fork'
 
 type RequestMessage = Extract<BridgeClientMessage, { type: 'request' }>
+
+// Fork build: voice dictation is turned off. The computer's session page brings its own mic button,
+// driven by speech.models.list: it hides the mic only when dictation is disabled with a model
+// selected, so answer that one RPC with dictation off and refuse every other speech request.
+const FORK_DICTATION_DISABLED_SETUP = {
+  enabled: false,
+  selectedModelId: 'fork-dictation-off',
+  dictationMode: 'toggle',
+  models: []
+}
+
+function forkDictationReply(message: RequestMessage): RpcResponse | null {
+  if (DICTATION_ENABLED || !message.method.startsWith('speech.')) {
+    return null
+  }
+  if (message.method === 'speech.models.list') {
+    return { id: message.id, ok: true, result: FORK_DICTATION_DISABLED_SETUP }
+  }
+  return {
+    id: message.id,
+    ok: false,
+    error: {
+      code: 'voice_dictation_disabled',
+      message: 'Voice dictation is turned off in this build.'
+    }
+  }
+}
 
 // Suppress cancelled requests’ late replies so an id the page abandoned cannot receive an old answer.
 type PendingRequest = { live: boolean; retire?: () => void }
@@ -65,6 +93,10 @@ export class BridgeHostRequests {
     const { client } = this.deps
     if (isBridgeNativeMethod(message.method)) {
       return this.deps.serveNative(message.id, message.method, message.params)
+    }
+    const forkSpeech = forkDictationReply(message)
+    if (forkSpeech !== null) {
+      return Promise.resolve(forkSpeech)
     }
     // Replace the page’s identity placeholder on this request path too; failures reach open’s normal refusal catch.
     const params = substituteBridgePageClientIdentity(

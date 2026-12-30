@@ -5,6 +5,7 @@ import {
   saveSpeechPreference
 } from '../../settings/phone-speech'
 import type { BridgeAppAction, BridgeAppActResult } from '../bridge/app-page/bridge-app-page'
+import { DICTATION_ENABLED } from '../../local-alert-fork'
 
 type SpeechAction = Extract<
   BridgeAppAction,
@@ -24,6 +25,12 @@ let downloaded: number | null = null
 
 /** What the page's Voice screen asks of the phone's own recognizer. */
 export async function serveSpeechAct(act: SpeechAction): Promise<BridgeAppActResult> {
+  if (!DICTATION_ENABLED) {
+    // Fork build: on-device speech is off; never query the recognizer or download a model.
+    return act.action === 'phone-speech'
+      ? { done: true, value: { status: 'unsupported', downloaded: null } }
+      : { done: false }
+  }
   switch (act.action) {
     case 'phone-speech':
       return { done: true, value: { status: await readPhoneSpeech(act.locale), downloaded } }

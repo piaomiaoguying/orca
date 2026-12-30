@@ -25,6 +25,7 @@ import { createNativeMediaVerbServer } from './media-picking/native-media'
 import { discardStagedMedia, nativeMediaDeviceDeps } from './media-picking/native-media-device'
 import { recomputeOn } from '../hooks/recompute-on'
 import { BRIDGE_DIRECT_PAIRINGS_VERB } from '../mobile-web-shell/bridge/native-capabilities/bridge-direct-pairings-verb'
+import { DICTATION_ENABLED } from '../local-alert-fork'
 import { directPairingInstallationIds } from '../host-descriptors/direct-pairing-installations'
 
 export type NativeDeviceVerb = Exclude<
@@ -68,6 +69,10 @@ export function useNativeDeviceVerbs(
         return serveNativeClipboardVerb(verb, params)
       }
       if (verb === 'native.speech.act') {
+        // Fork build: voice input is off; the shell's recognizer is never armed or queried.
+        if (!DICTATION_ENABLED) {
+          return Promise.reject(new Error('voice dictation is turned off in this build'))
+        }
         return speech.serve(params)
       }
       if (verb === 'native.a11y.announce') {
@@ -87,6 +92,10 @@ export function useNativeDeviceVerbs(
       }
       if (verb === BRIDGE_DIRECT_PAIRINGS_VERB) {
         return Promise.resolve({ installationIds: directPairingInstallationIds(hostId) })
+      }
+      if (!DICTATION_ENABLED && verb.startsWith('native.audio.')) {
+        // Fork build: no page may open the microphone.
+        return Promise.reject(new Error('microphone capture is turned off in this build'))
       }
       if (verb === 'native.audio.start') {
         return speech.mayCapture().then((may) =>

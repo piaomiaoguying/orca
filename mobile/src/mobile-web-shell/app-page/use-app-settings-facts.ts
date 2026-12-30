@@ -15,6 +15,7 @@ import { useMobileUiLanguagePreference } from '../../i18n/ui-language-preference
 import { hasPhoneSpeech } from '../../settings/phone-speech'
 import { useMobileAppearancePreference } from '../../theme/mobile-appearance'
 import type { BridgeAppSettings } from '../bridge/app-page/bridge-app-settings'
+import { DICTATION_ENABLED } from '../../local-alert-fork'
 
 const NOTHING_PENDING: PendingHostCredentialCleanup = { ids: [], storageUnreadable: false }
 
@@ -57,7 +58,8 @@ export function useAppSettingsFacts(): BridgeAppSettings {
         lastCheckedAt,
         available: newVersion
       },
-      phoneSpeech: hasPhoneSpeech(),
+      // Fork build: on-device speech is off, so the page never offers phone transcription.
+      phoneSpeech: DICTATION_ENABLED && hasPhoneSpeech(),
       ...(known ? { account: { email: signedIn, signedOut } } : {}),
       credentialCleanup: {
         ids: cleanup.ids.slice(0, 64),
