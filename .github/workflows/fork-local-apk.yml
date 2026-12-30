@@ -110,6 +110,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
+        # Fork workflow tokens are sometimes refused write access; the APK artifact above still exists.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           APK_PATH: ${{ steps.apk.outputs.path }}
@@ -139,3 +141,4 @@ jobs:
               "$APK_PATH" "$APK_PATH.sha256"
           fi
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$APK_TAG" >> "$GITHUB_STEP_SUMMARY"
+          
