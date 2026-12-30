@@ -86,9 +86,6 @@ class OrcaLocalAlertsService : Service() {
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setCategory(Notification.CATEGORY_SERVICE)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      builder.setSilent(true)
-    }
     if (contentIntent != null) {
       builder.setContentIntent(contentIntent)
     }
