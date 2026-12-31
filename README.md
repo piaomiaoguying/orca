@@ -27,6 +27,27 @@
   <img src="docs/assets/readme-hero.jpg" alt="Orca desktop app with bots, an agent chat, a diff and its changed files, and the Orca mobile app in front showing the same fix in a bot chat" width="960" />
 </p>
 
+## Orca Local（本 fork）
+
+这是从上游 [stablyai/orca](https://github.com/stablyai/orca) fork 出来的 Android 手机端改造版，只解决一件事：**国产安卓手机收不到 Agent 上报通知**。国产 ROM 普遍没有可用的 Google 推送服务（FCM 连不上），上游手机端依赖 FCM/APNs 远程推送，通知自然收不到；这份 fork 把通知链路改成完全走本地通道。
+
+### 改了什么
+
+- **完全去掉 FCM 远程推送**：不请求 Google 推送令牌，也不在构建里带 `google-services.json`（不初始化 Firebase）。
+- **全部走本地通知**：通知改为由手机与电脑之间的直连/relay 连接直接送达、直接在手机上弹本地通知，不依赖 Google 推送服务。
+- **断线不丢、重连补发**：连接断开或 App 短暂离线期间错过的提醒，重连后从电脑端回放缓冲区补发（最近 30 分钟，最多 256 条），按序号去重。
+- **后台保活**：加了一个低优先级的 Android 前台服务，让 App 退到后台时与电脑的连接不被系统掐断，手机放兜里也能收到提醒。
+- **精简界面**：去掉了会触发本地语音识别的麦克风/听写按钮（包括电脑端下发的会话 Web 页面里的按钮），并移除了首页「使用量」入口和「语音」设置入口。
+- **独立安装**：包名改为 `dev.orca.app.local`（应用名「Orca Local」），可以和官方版并存；使用调试证书签名。
+
+### 怎么装
+
+- **下载**：前往本 fork 的 [Releases](https://github.com/piaomiaoguying/orca/releases) 下载最新的 `orca-local-vX.Y.Z-N.apk`，在手机上安装。包名与官方版不同，可以和官方版并存；之后 Orca Local 的新版本直接覆盖安装即可。
+- **使用**：首次打开需在新 App 里重新扫码配对电脑。提醒需要 Orca Local 与已配对电脑保持连接（App 在前台，或后台前台服务存活时）；若小米/HyperOS 等系统仍杀进程，请在系统设置里对它放开自启动/省电限制。
+- **本 fork 按 `main` 分支发布**：改动推送到本 fork 的 `main` 即由 [Fork Local APK](.github/workflows/fork-local-apk.yml) 在 GitHub Actions 上自动构建并发布 APK，不需要本机装 Android SDK。
+
+上游项目的完整功能与文档见下方原文（[orca.dev](https://orca.dev)）。
+
 ## Features
 
 <table>

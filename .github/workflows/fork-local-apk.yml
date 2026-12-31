@@ -7,6 +7,13 @@ on:
   push:
     branches:
       - main
+    # Only rebuild when something the APK is built from changes; README/docs-only edits stay cheap.
+    paths:
+      - mobile/**
+      - config/**
+      - src/packages/**
+      - src/shared/**
+      - .github/workflows/fork-local-apk.yml
   workflow_dispatch:
 
 permissions:
