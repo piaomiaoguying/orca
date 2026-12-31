@@ -1,3 +1,4 @@
+import { defaultCancelTimer } from '../../platform/timer-scheduler'
 import { markRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
 
@@ -40,7 +41,7 @@ export class RelayPendingRequests {
     if (!request) {
       return false
     }
-    clearTimeout(request.timer)
+    defaultCancelTimer(request.timer)
     this.pending.delete(response.id)
     request.resolve(response)
     return true
@@ -51,7 +52,7 @@ export class RelayPendingRequests {
       return
     }
     for (const request of this.pending.values()) {
-      clearTimeout(request.timer)
+      defaultCancelTimer(request.timer)
       const unknown = markRpcDeliveryUnknown(new Error(error.message))
       if (request.written) {
         request.reject(unknown)

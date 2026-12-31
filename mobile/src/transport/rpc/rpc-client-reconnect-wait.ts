@@ -1,4 +1,5 @@
 import type { RpcClient } from './rpc-client-contract'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 // Wait for recovery before replaying idempotent work; a dead relay rejects immediately and would consume replay budget.
 // Intermediate disconnect/reconnect states are expected; only revoked pairing, timeout or the caller's abort fails this wait.
@@ -22,7 +23,7 @@ export function waitForRpcClientReconnected(
     let unsubscribe: (() => void) | null = null
     // Armed before subscribing so a synchronous notification during registration
     // still finds a timer to clear.
-    const timer = setTimeout(() => finish(false), timeoutMs)
+    const timer = defaultScheduleTimer(() => finish(false), timeoutMs)
     const abandon = () => finish(false)
     signal?.addEventListener('abort', abandon, { once: true })
     unsubscribe = client.onStateChange((state) => {
@@ -45,7 +46,7 @@ export function waitForRpcClientReconnected(
         return
       }
       settled = true
-      clearTimeout(timer)
+      defaultCancelTimer(timer)
       signal?.removeEventListener('abort', abandon)
       unsubscribe?.()
       unsubscribe = null

@@ -1,3 +1,5 @@
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
+
 // Why: a host that always sends an unreadable frame must not turn every resubscribe into another reset.
 const RESET_INTERVAL_MS = 30_000
 
@@ -22,7 +24,7 @@ export class TerminalUnreadableFrameResets {
       return
     }
     this.deferred.set(streamId, reset)
-    this.timer ??= setTimeout(() => this.flushDeferred(), waitMs)
+    this.timer ??= defaultScheduleTimer(() => this.flushDeferred(), waitMs)
   }
 
   forget(streamId: number): void {
@@ -52,7 +54,7 @@ export class TerminalUnreadableFrameResets {
 
   private cancelTimer(): void {
     if (this.timer !== null) {
-      clearTimeout(this.timer)
+      defaultCancelTimer(this.timer)
       this.timer = null
     }
   }

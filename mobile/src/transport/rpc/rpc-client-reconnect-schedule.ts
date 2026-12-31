@@ -3,6 +3,7 @@ import {
   reconnectOutsideForeground
 } from '../connection/socket-deadline-clock'
 import type { ForegroundNudgeReason } from '../connection/connection-state'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 import { NETWORK_FOLLOW_UP_STALE_DIAL_AGE_MS } from './rpc-stale-dial'
 
 const RECONNECT_DELAYS = [500, 1000, 2000, 4000, 8000, 15_000, 30_000, 60_000]
@@ -158,7 +159,7 @@ export class RpcClientReconnectSchedule {
       !this.isDormant()
     ) {
       // Hold at most one trailing retry at the fixed burst boundary so a later Tailscale toggle is not locked out.
-      this.networkTrailingTimer = setTimeout(
+      this.networkTrailingTimer = defaultScheduleTimer(
         () => {
           this.networkTrailingTimer = null
           if (!pauseReconnectInBackground() && !this.isDormant()) {
@@ -211,9 +212,9 @@ export class RpcClientReconnectSchedule {
 
   private armNetworkFollowUp(retry: (followUp: boolean) => void): void {
     if (this.networkFollowUpTimer) {
-      clearTimeout(this.networkFollowUpTimer)
+      defaultCancelTimer(this.networkFollowUpTimer)
     }
-    this.networkFollowUpTimer = setTimeout(() => {
+    this.networkFollowUpTimer = defaultScheduleTimer(() => {
       this.networkFollowUpTimer = null
       if (!pauseReconnectInBackground() && !this.isDormant()) {
         retry(true)
@@ -223,13 +224,13 @@ export class RpcClientReconnectSchedule {
 
   private clearBackoff(): void {
     if (this.timer) {
-      clearTimeout(this.timer)
+      defaultCancelTimer(this.timer)
       this.timer = null
     }
   }
 
   private armBackoff(delayMs: number): void {
-    this.timer = setTimeout(() => {
+    this.timer = defaultScheduleTimer(() => {
       this.timer = null
       if (pauseReconnectInBackground()) {
         // Stay parked without spinning a background timer until app-resume calls redialNow().
@@ -246,11 +247,11 @@ export class RpcClientReconnectSchedule {
 
   private clearNetworkTimers(): void {
     if (this.networkFollowUpTimer) {
-      clearTimeout(this.networkFollowUpTimer)
+      defaultCancelTimer(this.networkFollowUpTimer)
       this.networkFollowUpTimer = null
     }
     if (this.networkTrailingTimer) {
-      clearTimeout(this.networkTrailingTimer)
+      defaultCancelTimer(this.networkTrailingTimer)
       this.networkTrailingTimer = null
     }
   }

@@ -1,4 +1,4 @@
-import type { ScheduleTimer } from '../../platform/timer-scheduler'
+import { defaultCancelTimer, defaultScheduleTimer, type ScheduleTimer } from '../../platform/timer-scheduler'
 import type { MobileRelayRpcSession } from './mobile-relay-rpc-session-contract'
 import { isExplicitCredentialRejection } from './relay-credential-eligibility'
 import {
@@ -40,8 +40,8 @@ export function waitForRelaySessionWithOpeningHedge(args: {
   clearTimer?: typeof clearTimeout
 }): Promise<MobileRelayRpcSession> {
   const { primary, openBackup, timeoutMs, aborted, subscribeAbort } = args
-  const setTimer = args.setTimer ?? setTimeout
-  const clearTimer = args.clearTimer ?? clearTimeout
+  const setTimer = args.setTimer ?? defaultScheduleTimer
+  const clearTimer = args.clearTimer ?? defaultCancelTimer
 
   if (primary.getState() === 'connected') {
     return Promise.resolve(primary)

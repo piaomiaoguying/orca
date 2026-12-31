@@ -9,6 +9,7 @@ import type { SendRequestOptions } from './unvalidated-rpc-request-port'
 import type { RpcEnvelopeFields, RpcRequestFrame } from './rpc-envelope-fields'
 import type { ConnectionState } from '../connection/connection-state'
 import type { RpcResponse } from './rpc-wire-types'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 const REQUEST_TIMEOUT_MS = 30_000
 
@@ -86,7 +87,7 @@ export class RpcClientRequestTracker {
     const id = this.options.nextId()
     let timeout: ReturnType<typeof setTimeout>
     const response = new Promise<RpcResponse>((resolve, reject) => {
-      timeout = setTimeout(() => {
+      timeout = defaultScheduleTimer(() => {
         this.pending.delete(id)
         console.log('[net] sendRequest TIMEOUT', {
           method,
@@ -97,17 +98,17 @@ export class RpcClientRequestTracker {
       }, timeoutMs)
       this.pending.set(id, {
         resolve: (response) => {
-          clearTimeout(timeout)
+          defaultCancelTimer(timeout)
           resolve(response)
         },
         reject: (error) => {
-          clearTimeout(timeout)
+          defaultCancelTimer(timeout)
           reject(error)
         }
       })
       if (!this.options.sendFrame({ id, method, params, envelope })) {
         this.pending.delete(id)
-        clearTimeout(timeout)
+        defaultCancelTimer(timeout)
         onFrameRefused?.()
         reject(new Error('Connection interrupted'))
       }
@@ -117,7 +118,7 @@ export class RpcClientRequestTracker {
           signal,
           onAbandon: () => {
             this.pending.delete(id)
-            clearTimeout(timeout)
+            defaultCancelTimer(timeout)
           }
         })
       : response

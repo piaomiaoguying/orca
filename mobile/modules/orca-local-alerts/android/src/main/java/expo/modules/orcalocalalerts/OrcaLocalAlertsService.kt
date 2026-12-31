@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 
 /**
  * Fork build: a low-importance foreground service that keeps the app process alive while the app
@@ -19,6 +20,8 @@ import android.os.IBinder
  * Android 14+ requires the specialUse type declared in this module's manifest.
  */
 class OrcaLocalAlertsService : Service() {
+  private var wakeLock: PowerManager.WakeLock? = null
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onCreate() {
@@ -39,11 +42,35 @@ class OrcaLocalAlertsService : Service() {
       stopSelf()
       return START_NOT_STICKY
     }
+    // Fork build: keep the CPU awake (and with it the desktop socket and its pings) while the
+    // screen is off; the lock is released with the service.
+    acquireWakeLock()
     return START_STICKY
+  }
+
+  private fun acquireWakeLock() {
+    if (wakeLock?.isHeld == true) {
+      return
+    }
+    try {
+      val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+      val lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "orca-local-alerts:connection")
+      lock.setReferenceCounted(false)
+      lock.acquire()
+      wakeLock = lock
+    } catch (_: Exception) {
+      // A refused wake lock only leaves CPU sleep behaviour to the system.
+    }
   }
 
   override fun onDestroy() {
     running = false
+    try {
+      wakeLock?.let { if (it.isHeld) it.release() }
+    } catch (_: Exception) {
+      // Releasing a lock the system already cleared is harmless to ignore.
+    }
+    wakeLock = null
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       stopForeground(STOP_FOREGROUND_REMOVE)
     } else {

@@ -1,4 +1,5 @@
 import type { HostStatusReply } from '../hosts/host-status-reply-schema'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 import { isLogicalClientCutoverError } from './logical-client-cutover-error'
 import {
   connectionHostStatus,
@@ -139,7 +140,7 @@ function runProbe(
     const delay = cutover
       ? CUTOVER_RETRY_DELAY_MS
       : Math.min(FAILURE_RETRY_BASE_DELAY_MS * 2 ** failureRetries++, FAILURE_RETRY_MAX_DELAY_MS)
-    retryTimer = setTimeout(attempt, delay)
+    retryTimer = defaultScheduleTimer(attempt, delay)
     listener.onAttemptFailed?.()
   }
 
@@ -147,14 +148,14 @@ function runProbe(
   return {
     retryNow: () => {
       if (retryTimer) {
-        clearTimeout(retryTimer)
+        defaultCancelTimer(retryTimer)
         attempt()
       }
     },
     stop: () => {
       cancelled = true
       if (retryTimer) {
-        clearTimeout(retryTimer)
+        defaultCancelTimer(retryTimer)
       }
     }
   }

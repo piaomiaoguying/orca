@@ -1,6 +1,7 @@
 import { AUTH_REJECTED } from './rpc-client-authentication-retry'
 import { redactSocketEndpoint } from '../../diagnostics/connection/socket-event-debug'
 import type { ConnectionState } from '../connection/connection-state'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 type ConnectWaiter = {
   resolve: () => void
@@ -72,7 +73,7 @@ export class RpcClientConnectionState {
     return new Promise((resolve, reject) => {
       const waiter: ConnectWaiter = { resolve, reject, timeout: null }
       if (timeoutMs !== undefined) {
-        waiter.timeout = setTimeout(
+        waiter.timeout = defaultScheduleTimer(
           () => {
             const index = this.waiters.indexOf(waiter)
             if (index !== -1) {
@@ -91,7 +92,7 @@ export class RpcClientConnectionState {
     const error = new Error(reason)
     for (const waiter of this.waiters.splice(0)) {
       if (waiter.timeout) {
-        clearTimeout(waiter.timeout)
+        defaultCancelTimer(waiter.timeout)
       }
       waiter.reject(error)
     }
@@ -105,7 +106,7 @@ export class RpcClientConnectionState {
   private resolveWaiters(): void {
     for (const waiter of this.waiters.splice(0)) {
       if (waiter.timeout) {
-        clearTimeout(waiter.timeout)
+        defaultCancelTimer(waiter.timeout)
       }
       waiter.resolve()
     }

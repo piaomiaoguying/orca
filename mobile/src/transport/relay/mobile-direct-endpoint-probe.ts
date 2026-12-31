@@ -1,3 +1,4 @@
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 import { isTailscaleEndpoint } from '../../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { MobileConnectionPath } from '../connection/stable-logical-rpc-client'
@@ -25,7 +26,7 @@ function waitForAuthenticatedSession(
     let graceTimer: ReturnType<typeof setTimeout> | null = null
     let graceExtended = false
     const armGrace = (): ReturnType<typeof setTimeout> =>
-      setTimeout(() => {
+      defaultScheduleTimer(() => {
         finish()
         reject(new Error('probe session reconnecting'))
       }, RECONNECT_GRACE_MS)
@@ -42,7 +43,7 @@ function waitForAuthenticatedSession(
       // Extend once on handshake progress; connection also waits for capabilities, while a dead handshake must still time out promptly.
       if (state === 'handshaking' && graceTimer && !graceExtended) {
         graceExtended = true
-        clearTimeout(graceTimer)
+        defaultCancelTimer(graceTimer)
         graceTimer = armGrace()
         return
       }
@@ -51,7 +52,7 @@ function waitForAuthenticatedSession(
         reject(new Error(`probe session ${state}`))
       }
     })
-    timer = setTimeout(() => {
+    timer = defaultScheduleTimer(() => {
       finish()
       reject(new Error('probe session authentication timed out'))
     }, timeoutMs)
@@ -63,10 +64,10 @@ function waitForAuthenticatedSession(
     function finish(): void {
       signal?.removeEventListener('abort', onAbort)
       if (timer) {
-        clearTimeout(timer)
+        defaultCancelTimer(timer)
       }
       if (graceTimer) {
-        clearTimeout(graceTimer)
+        defaultCancelTimer(graceTimer)
       }
       unsubscribe()
     }

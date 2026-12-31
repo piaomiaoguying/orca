@@ -35,6 +35,7 @@ import type { ConnectionLogSink } from '../../diagnostics/connection/connection-
 import type { ConnectionState } from '../connection/connection-state'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
 import type { ShowPass } from '../../account/computers/phone-pass'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 let relayRpcSessionSequence = 0
 
@@ -254,13 +255,13 @@ export function connectMobileRelayRpcSession(args: {
     const id = pending.nextId()
     let timer: ReturnType<typeof setTimeout>
     const response = new Promise<RpcResponse>((resolve, reject) => {
-      timer = setTimeout(() => {
+      timer = defaultScheduleTimer(() => {
         pending.drop(id)
         reject(markRpcDeliveryUnknown(new Error(`relay RPC timed out: ${method}`)))
       }, timeoutMs)
       pending.track(id, { resolve, reject, timer, written: false })
       if (!sendFrame({ id, method, params, envelope }, beforeConnected)) {
-        clearTimeout(timer)
+        defaultCancelTimer(timer)
         pending.drop(id)
         onFrameRefused?.()
         return reject(failure ?? new Error('relay E2EE channel not ready'))
@@ -272,7 +273,7 @@ export function connectMobileRelayRpcSession(args: {
           signal,
           onAbandon: () => {
             pending.drop(id)
-            clearTimeout(timer)
+            defaultCancelTimer(timer)
           }
         })
       : response

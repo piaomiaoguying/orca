@@ -2,6 +2,7 @@ import type { MobileRelayDirectUpgradeResult } from './mobile-relay-direct-upgra
 import type { ForegroundNudgeReason } from '../connection/connection-state'
 import type { StableLogicalRpcClient } from '../connection/stable-logical-rpc-client'
 import type { HostProfile } from '../../host-catalog/host-profile'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 type Dependencies = {
   upgrade: (
@@ -113,14 +114,14 @@ export class MobileRelayDirectUpgradeController {
 
   private clearRetryTimer(): void {
     if (this.retryTimer !== null) {
-      clearTimeout(this.retryTimer)
+      defaultCancelTimer(this.retryTimer)
       this.retryTimer = null
     }
   }
 
   private scheduleRetryAfterCooldown(delayMs = RELAY_UNAVAILABLE_SETTLE_MS): void {
     this.clearRetryTimer()
-    this.retryTimer = setTimeout(() => {
+    this.retryTimer = defaultScheduleTimer(() => {
       this.retryTimer = null
       this.oneShotDone = true
       if (!this.stopped && this.foreground && this.logical.getState() === 'connected') {

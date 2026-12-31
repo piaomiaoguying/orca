@@ -3,6 +3,9 @@ const { withMainApplication } = require('expo/config-plugins')
 const START_REACT = '    loadReactNative(this)'
 const SOCKET_CONFIG = `    com.facebook.react.modules.websocket.WebSocketModule.setCustomClientBuilder { builder ->
       builder.minWebSocketMessageToCompress(Long.MAX_VALUE)
+      // Orca Local: transport-level WebSocket pings keep the proxy/relay path alive and detect
+      // half-open sockets while the app's JS timers are frozen in the background.
+      builder.pingInterval(20, java.util.concurrent.TimeUnit.SECONDS)
     }`
 
 // OkHttp 4.9.2 can close a WebSocket deflater while it is writing. Skip outbound compression only.

@@ -4,6 +4,7 @@ import {
 } from '../../diagnostics/connection/socket-deadline-suspension'
 import { startSocketDeadlineClock } from '../connection/socket-deadline-clock'
 import type { ConnectionLogEmitter } from '../../diagnostics/connection/connection-log-types'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 export class RpcSocketDeadlineTimers {
   private connectTimer: ReturnType<typeof setTimeout> | null = null
@@ -20,7 +21,7 @@ export class RpcSocketDeadlineTimers {
 
   arm(kind: SocketDeadlineKind, timeoutMs: number): void {
     const elapsedMs = startSocketDeadlineClock()
-    const timer = setTimeout(() => {
+    const timer = defaultScheduleTimer(() => {
       if (kind === 'connect') {
         this.connectTimer = null
       } else {
@@ -49,14 +50,14 @@ export class RpcSocketDeadlineTimers {
 
   clearConnect(): void {
     if (this.connectTimer) {
-      clearTimeout(this.connectTimer)
+      defaultCancelTimer(this.connectTimer)
       this.connectTimer = null
     }
   }
 
   clearHandshake(): void {
     if (this.handshakeTimer) {
-      clearTimeout(this.handshakeTimer)
+      defaultCancelTimer(this.handshakeTimer)
       this.handshakeTimer = null
     }
   }

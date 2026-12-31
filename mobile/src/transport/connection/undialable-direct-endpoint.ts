@@ -4,6 +4,7 @@ import { isLoopbackEndpoint } from '../../../../src/shared/network/loopback-addr
 import type { HostProfile } from '../../host-catalog/host-profile'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { ConnectionState } from './connection-state'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 // Older desktops could advertise an idle adapter's 169.254/fe80 address, and a Relay offer from a
 // host with nothing to advertise carries its loopback listener (127.0.0.1, #53751). Neither can
@@ -48,14 +49,14 @@ export function createUndialableDirectClient(): RpcClient {
         }
         const fail = (error: Error): void => {
           waiters.delete(fail)
-          clearTimeout(timer)
+          defaultCancelTimer(timer)
           signal?.removeEventListener('abort', onAbort)
           reject(error)
         }
         const timer =
           options?.timeoutMs === undefined
             ? undefined
-            : setTimeout(
+            : defaultScheduleTimer(
                 () => fail(new Error('Timed out while connecting to the remote Orca runtime.')),
                 Math.max(0, options.timeoutMs)
               )

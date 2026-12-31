@@ -1,4 +1,5 @@
 import type { RpcClient } from '../rpc/rpc-client-contract'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 import {
   relayDialStageBudgetMs,
   relayDialStageSource,
@@ -89,11 +90,11 @@ export function waitForAuthenticated(
         return
       }
       if (timer) {
-        clearTimeout(timer)
+        defaultCancelTimer(timer)
       }
       const budgetMs =
         stage === null || stage === 'opening' ? timeoutMs : relayDialStageBudgetMs(stage)
-      timer = setTimeout(() => {
+      timer = defaultScheduleTimer(() => {
         finish()
         reject(new ReplacementAuthenticationTimeoutError(stage, budgetMs))
       }, budgetMs)
@@ -105,7 +106,7 @@ export function waitForAuthenticated(
       }
       settled = true
       if (timer) {
-        clearTimeout(timer)
+        defaultCancelTimer(timer)
         timer = null
       }
       unsubscribe?.()

@@ -1,4 +1,5 @@
 import type { ConnectionState } from '../connection/connection-state'
+import { defaultCancelTimer, defaultScheduleTimer } from '../../platform/timer-scheduler'
 
 type RelaySessionStateSource = {
   getState(): ConnectionState
@@ -17,7 +18,7 @@ export class MobileRelayConnectWaiters {
     }
     return new Promise((resolve, reject) => {
       const settle = (error: Error | null): void => {
-        clearTimeout(timer)
+        defaultCancelTimer(timer)
         unsubscribe()
         this.releases.delete(release)
         if (error) {
@@ -35,7 +36,7 @@ export class MobileRelayConnectWaiters {
           settle(new Error(`relay session ${next}`))
         }
       })
-      const timer = setTimeout(
+      const timer = defaultScheduleTimer(
         () => settle(new Error('relay session connection timed out')),
         timeoutMs
       )
