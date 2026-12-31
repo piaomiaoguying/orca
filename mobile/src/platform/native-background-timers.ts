@@ -87,15 +87,15 @@ export function scheduleNativeTimer(handler: () => void, ms: number): TimerHandl
   return handle as unknown as TimerHandle
 }
 
-export function cancelNativeTimer(handle: TimerHandle | null | undefined): void {
+export function cancelNativeTimer(handle: unknown): void {
   if (handle == null) {
     return
   }
-  const numeric = handle as unknown as number
-  if (typeof numeric !== 'number' || numeric >= 0) {
-    clearTimeout(handle)
+  if (typeof handle !== 'number' || handle >= 0) {
+    clearTimeout(handle as ReturnType<typeof setTimeout>)
     return
   }
+  const numeric = handle
   const entry = entries.get(numeric)
   if (!entry) {
     return
@@ -124,12 +124,11 @@ export function scheduleRepeatingTimer(handler: () => void, ms: number): TimerHa
   return handle as unknown as TimerHandle
 }
 
-export function cancelRepeatingTimer(handle: TimerHandle | null | undefined): void {
+export function cancelRepeatingTimer(handle: unknown): void {
   if (handle == null) {
     return
   }
-  const numeric = handle as unknown as number
-  if (typeof numeric !== 'number' || numeric >= 0) {
+  if (typeof handle !== 'number' || handle >= 0) {
     clearInterval(handle as unknown as ReturnType<typeof setInterval>)
     return
   }
