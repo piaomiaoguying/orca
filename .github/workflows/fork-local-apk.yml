@@ -1,12 +1,12 @@
 name: Fork Local APK
 
 # Builds the fork's local-notification Android APK on GitHub-hosted runners, so nothing has to be
-# installed on a developer machine. Pushing to the fork-local-notify branch (or starting the
+# installed on a developer machine. Publishing to this fork's main branch (or starting the
 # workflow by hand) rebuilds it; each successful run attaches the APK to a GitHub Release.
 on:
   push:
     branches:
-      - fork-local-notify
+      - main
   workflow_dispatch:
 
 permissions:
