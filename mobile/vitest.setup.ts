@@ -17,4 +17,7 @@ vi.mock('react-native-svg', () => ({
 // The reserved-regions module is iOS-only native code; tests run as a platform without it.
 vi.mock('./modules/orca-reserved-regions/src', () => ({ OrcaReservedRegions: null }))
 
+// The fork's local-alerts keep-alive module is Android-only native code; tests run without it.
+vi.mock('./modules/orca-local-alerts/src', () => ({ OrcaLocalAlerts: null }))
+
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })

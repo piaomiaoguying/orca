@@ -1,4 +1,7 @@
-import { isAppInBackground, isAppOutsideForeground } from '../connection/socket-deadline-clock'
+import {
+  pauseReconnectInBackground,
+  reconnectOutsideForeground
+} from '../connection/socket-deadline-clock'
 import type { ForegroundNudgeReason } from '../connection/connection-state'
 import { NETWORK_FOLLOW_UP_STALE_DIAL_AGE_MS } from './rpc-stale-dial'
 
@@ -60,7 +63,7 @@ export class RpcClientReconnectSchedule {
 
   consumeImmediateResumeRedial(): boolean {
     if (
-      isAppOutsideForeground() ||
+      reconnectOutsideForeground() ||
       this.lastAppResumeAt === null ||
       this.attempt > 0 ||
       Date.now() - this.lastAppResumeAt > DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS
@@ -73,7 +76,7 @@ export class RpcClientReconnectSchedule {
 
   schedule(): void {
     // Pause background reconnects without burning retry attempts or spinning timers; app-resume redials immediately.
-    if (isAppInBackground()) {
+    if (pauseReconnectInBackground()) {
       this.clearBackoff()
       return
     }
@@ -108,7 +111,7 @@ export class RpcClientReconnectSchedule {
   }
 
   restoreDormantBackoff(): void {
-    if (this.isDormant() && !isAppInBackground() && this.timer === null) {
+    if (this.isDormant() && !pauseReconnectInBackground() && this.timer === null) {
       this.armBackoff(DORMANT_TAILNET_RETRY_MS)
     }
   }
@@ -125,7 +128,7 @@ export class RpcClientReconnectSchedule {
     if (reason === 'focus' || !this.isDormant()) {
       return true
     }
-    if (isAppOutsideForeground()) {
+    if (reconnectOutsideForeground()) {
       return false
     }
     if (reason === 'app-resume') {
@@ -137,7 +140,7 @@ export class RpcClientReconnectSchedule {
   }
 
   retryAfterNetworkHint(retry: (followUp: boolean) => void, waitingInBackoff = false): void {
-    if (isAppInBackground()) {
+    if (pauseReconnectInBackground()) {
       return
     }
     const now = Date.now()
@@ -158,7 +161,7 @@ export class RpcClientReconnectSchedule {
       this.networkTrailingTimer = setTimeout(
         () => {
           this.networkTrailingTimer = null
-          if (!isAppInBackground() && !this.isDormant()) {
+          if (!pauseReconnectInBackground() && !this.isDormant()) {
             this.startNetworkBurst(Date.now(), retry)
           }
         },
@@ -201,7 +204,7 @@ export class RpcClientReconnectSchedule {
     this.networkFollowUpUsed = false
     retry(false)
     // A single deduplicated network-change hint still gets one 4s follow-up if the new path is not ready yet.
-    if (this.networkBurstStartedAt === now && !isAppInBackground() && !this.isDormant()) {
+    if (this.networkBurstStartedAt === now && !pauseReconnectInBackground() && !this.isDormant()) {
       this.armNetworkFollowUp(retry)
     }
   }
@@ -212,7 +215,7 @@ export class RpcClientReconnectSchedule {
     }
     this.networkFollowUpTimer = setTimeout(() => {
       this.networkFollowUpTimer = null
-      if (!isAppInBackground() && !this.isDormant()) {
+      if (!pauseReconnectInBackground() && !this.isDormant()) {
         retry(true)
       }
     }, NETWORK_FOLLOW_UP_STALE_DIAL_AGE_MS)
@@ -228,12 +231,12 @@ export class RpcClientReconnectSchedule {
   private armBackoff(delayMs: number): void {
     this.timer = setTimeout(() => {
       this.timer = null
-      if (isAppInBackground()) {
+      if (pauseReconnectInBackground()) {
         // Stay parked without spinning a background timer until app-resume calls redialNow().
         return
       }
       // Leave a quiet period for WireGuard to release packets staged for an offline peer.
-      if (this.isDormant() && isAppOutsideForeground()) {
+      if (this.isDormant() && reconnectOutsideForeground()) {
         this.armBackoff(delayMs)
       } else {
         this.options.openConnection()

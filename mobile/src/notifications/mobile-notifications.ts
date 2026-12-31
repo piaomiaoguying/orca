@@ -262,11 +262,13 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
     }
     entries.sort((left, right) => left.seq - right.seq)
     const now = Date.now()
+    // Same epoch: anything at or below the stored watermark was already shown before the drop.
+    const seenThrough = watermark.epoch === epoch ? watermark.seq : -1
     for (const entry of entries) {
       if (stale()) {
         return
       }
-      if (isHandled(epoch, entry.seq)) {
+      if (entry.seq <= seenThrough || isHandled(epoch, entry.seq)) {
         continue
       }
       if (entry.kind === 'notification') {

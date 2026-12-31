@@ -1,0 +1,105 @@
+name: Fork Mobile Checks
+
+# Typechecks (sources + tests) and unit tests for the mobile app on GitHub-hosted runners,
+# mirroring upstream's `Mobile tests on main` job. Runs on every push to the fork main that
+# touches mobile sources (or its toolchain), and on demand. Separate from Fork Local APK so a
+# checks run never republishes the APK release.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - mobile/**
+      - config/**
+      - native/**
+      - src/packages/**
+      - src/shared/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - mobile/package.json
+      - mobile/pnpm-lock.yaml
+      - mobile/pnpm-workspace.yaml
+      - .github/actions/**
+      - .github/workflows/fork-mobile-checks.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-mobile-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile-checks:
+    name: Mobile typecheck and unit tests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    env:
+      ORCA_MOBILE_TYPECHECK_COMPILER: bun
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions
+            config
+            mobile
+            native
+            src/packages
+            src/shared
+
+      # The full tree (src/main, src/renderer, ...) is only needed after dependencies land: the
+      # phone/host contract tests and the tests typecheck ratchet compile against desktop sources.
+      - name: Complete checkout during dependency setup
+        id: full-source
+        background: true
+        working-directory: .
+        run: bash .github/actions/install-node-dependencies/complete-checkout.sh
+
+      - name: Install root dependencies
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          cache-pnpm-store: 'false'
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile
+
+      - wait: full-source
+
+      - name: Typecheck mobile sources
+        run: node ../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --compiler=bun --bun-threads=2 --project=mobile/tsconfig.json
+
+      - name: Typecheck mobile tests (ratchet)
+        run: node scripts/check-tests-typecheck-ratchet.mjs
+
+      - name: Find installed Bun
+        id: installed-bun
+        shell: bash
+        working-directory: .
+        run: |
+          bun="$GITHUB_WORKSPACE/node_modules/.bin/bun"
+          if [ -x "$bun" ] && [ "$("$bun" --version)" = "$(cat config/.bun-version)" ]; then
+            echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+            echo 'found=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Bun for tests
+        if: steps.installed-bun.outputs.found != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: config/.bun-version
+          no-cache: true
+
+      - name: Run mobile unit tests
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+        run: node ../config/scripts/mobile-web/check-entry/run-mobile-ci-tests.mjs

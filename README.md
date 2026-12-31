@@ -44,7 +44,7 @@
 
 - **下载**：前往本 fork 的 [Releases](https://github.com/piaomiaoguying/orca/releases) 下载最新的 `orca-local-vX.Y.Z-N.apk`，在手机上安装。包名与官方版不同，可以和官方版并存；之后 Orca Local 的新版本直接覆盖安装即可。
 - **使用**：首次打开需在新 App 里重新扫码配对电脑。提醒需要 Orca Local 与已配对电脑保持连接（App 在前台，或后台前台服务存活时）；若小米/HyperOS 等系统仍杀进程，请在系统设置里对它放开自启动/省电限制。
-- **本 fork 按 `main` 分支发布**：改动推送到本 fork 的 `main` 即由 [Fork Local APK](.github/workflows/fork-local-apk.yml) 在 GitHub Actions 上自动构建并发布 APK，不需要本机装 Android SDK。
+- **本 fork 按 `main` 分支发布**：改动推送到本 fork 的 `main` 即由 [Fork Local APK](.github/workflows/fork-local-apk.yml) 在 GitHub Actions 上自动构建并发布 APK，不需要本机装 Android SDK；同一分支上的 [Fork Mobile Checks](.github/workflows/fork-mobile-checks.yml) 同时跑移动端类型检查与单元测试。
 
 上游项目的完整功能与文档见下方原文（[orca.dev](https://orca.dev)）。
 

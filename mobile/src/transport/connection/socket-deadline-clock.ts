@@ -24,13 +24,7 @@ function totalSleepGapMs(now: SocketDeadlineClockReading): number {
   )
 }
 
-export function recordSocketDeadlineAppState(reported: string | null | undefined): void {
-  // Fork build: backgrounded apps keep reconnecting (and their timers running) so the desktop
-  // link stays up for local notifications; a resume still nudges recovery by itself.
-  const state =
-    LOCAL_ALERT_FORK && (reported === 'background' || reported === 'inactive')
-      ? 'active'
-      : reported
+export function recordSocketDeadlineAppState(state: string | null | undefined): void {
   const prevInBackground = inBackground
   if (state === 'background') {
     inBackground = true
@@ -66,6 +60,18 @@ export function isAppOutsideForeground(): boolean {
 
 export function isAppInBackground(): boolean {
   return inBackground
+}
+
+// Fork build: Android keeps the desktop link alive while the app is backgrounded (a foreground
+// service holds the process; see local-alert-fork.ts), so the reconnect schedule must neither
+// pause nor defer retries for background state. Everything else that reads the app's foreground
+// state (calm connection UI, socket deadline sleep-gap accounting) still sees the real state.
+export function pauseReconnectInBackground(): boolean {
+  return !LOCAL_ALERT_FORK && isAppInBackground()
+}
+
+export function reconnectOutsideForeground(): boolean {
+  return !LOCAL_ALERT_FORK && isAppOutsideForeground()
 }
 
 export function getLastBackgroundResumeAt(): number | null {
