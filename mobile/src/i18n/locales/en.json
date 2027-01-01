@@ -7883,7 +7883,23 @@
       "itemsNeedYou": "Items, {{count}} need you",
       "chats": "Chats",
       "files": "Files",
+      "artifacts": "Artifacts",
       "backTo": "Back to {{name}}"
+    },
+    "artifacts": {
+      "loading": "Loading artifacts…",
+      "unavailable": "Artifacts need a newer Orca",
+      "unavailableBody": "Update the computer running {{host}} to see this bot’s produced files.",
+      "readFailed": "Couldn’t load artifacts",
+      "empty": "No artifacts yet",
+      "emptyBody": "Files this bot produces — chat output, saved documents, item deliverables — show up here.",
+      "partial": "Some sources couldn’t be read right now; the rest are shown.",
+      "source": {
+        "chat": "Chat output",
+        "item": "Item deliverables",
+        "home": "Saved files",
+        "shared": "Published"
+      }
     },
     "items": {
       "chat": {

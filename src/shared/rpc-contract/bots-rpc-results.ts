@@ -15,6 +15,7 @@ import type {
   BotTools
 } from '../bot-tools'
 import type { BotChatTreeRead } from '../bots/chat-tree/bot-chat-tree'
+import type { BotArtifactsResult } from '../bots/artifacts/bot-artifacts'
 import type { BotChatCloseOutcome, BotChatRow } from '../bots/chats/bot-chat-row'
 import type { BotChatSearchResult } from '../bots/chats/bot-chat-search'
 import type { BotConnectorsView } from '../bots/connectors/bot-connectors-view'
@@ -143,6 +144,7 @@ export type BotRpcResults = {
   'bots.wishes.soulHistory': { rows: BotMemoryHistoryView[] }
   'bots.wishes.decide': Record<string, never>
   'bots.activity': { activity: BotActivityRead }
+  'bots.artifacts': BotArtifactsResult
   'bots.agentChoices': BotAgentChoicesAnswer
   'bots.asks': { bot: string; asks: BotAskRow[] }
   'bots.avatar.read': BotPictureRevision | { png: string | null; avatar?: string | null }

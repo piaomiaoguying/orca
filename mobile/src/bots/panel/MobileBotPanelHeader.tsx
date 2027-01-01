@@ -11,7 +11,7 @@ import { layout, spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { MobileBotNeedsYouCount } from '../MobileBotRowBadges'
 
-export type PanelTab = 'items' | 'chats' | 'files'
+export type PanelTab = 'items' | 'chats' | 'artifacts' | 'files'
 
 export function MobileBotPanelHeader(props: {
   name: string
@@ -44,6 +44,7 @@ export function MobileBotPanelHeader(props: {
         : {})
     },
     { value: 'chats' as const, label: t('bots.panel.chats', 'Chats') },
+    { value: 'artifacts' as const, label: t('bots.panel.artifacts', 'Artifacts') },
     { value: 'files' as const, label: t('bots.panel.files', 'Files') }
   ]
   return (

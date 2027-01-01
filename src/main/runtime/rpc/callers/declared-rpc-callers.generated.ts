@@ -332,6 +332,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'bots.access.redeem': CALLERS_1,
   'bots.activity': CALLERS_10,
   'bots.agentChoices': CALLERS_5,
+  'bots.artifacts': CALLERS_1,
   'bots.asks': CALLERS_0,
   'bots.avatar.read': CALLERS_10,
   'bots.avatar.slackIcon.upload': CALLERS_0,

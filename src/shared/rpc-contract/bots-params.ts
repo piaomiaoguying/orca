@@ -31,6 +31,17 @@ export const BotActivityRead = lazyZodSchema(() =>
   z.object({ botId: requiredString('Missing bot id') })
 )
 
+/** The files a bot produced, gathered for its Artifacts view. `chatId` narrows the chat-scratch source
+ *  to one chat; absent reads every chat's. */
+export const BotArtifactsRead = lazyZodSchema(() =>
+  z.object({
+    botId: requiredString('Missing bot id'),
+    chatId: z.string().max(256).optional(),
+    limit: z.number().int().positive().max(500).optional()
+  })
+)
+export type BotArtifactsReadParams = z.infer<typeof BotArtifactsRead>
+
 /** The bot's chats with their workers; with `chatId`, that chat's next finished workers after `finishedAfter`. */
 export const BotChatTreeRead = lazyZodSchema(() =>
   z.object({

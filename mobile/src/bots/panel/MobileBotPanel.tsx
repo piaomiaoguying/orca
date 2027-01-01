@@ -55,6 +55,9 @@ import { MobileBotItemPage } from '../items/MobileBotItemPage'
 import { MobileBotItemSheets, type BotItemSheet } from '../items/MobileBotItemSheets'
 import { MobileBotItemSelectionBar } from '../items/MobileBotItemSelectionBar'
 import { MobileBotItemsTab } from '../items/MobileBotItemsTab'
+import { MobileBotArtifactsTab } from '../artifacts/MobileBotArtifactsTab'
+import type { BotArtifactFile } from '#shared/bots/artifacts/bot-artifacts'
+import { openExternalLink } from '../../platform/external-links/external-link'
 import { MobileBotPanelHeader, type PanelTab } from './MobileBotPanelHeader'
 import { useBotItemMoves } from '../items/use-bot-item-moves'
 import { useNeedsYouAnswersOwner } from '../items/needs-you-held-answers'
@@ -70,7 +73,7 @@ import { useMobileBotChatDelete } from '../chat-tree/MobileBotChatDelete'
 import { failToast } from '../../components/feedback/fail-toast'
 
 // Files keeps its own place, and reads its folders again as it opens.
-const PANEL_TABS: readonly PanelTab[] = ['items', 'chats', 'files']
+const PANEL_TABS: readonly PanelTab[] = ['items', 'chats', 'artifacts', 'files']
 
 export type { BotPanelOpen } from '../items/use-bot-items-page-landing'
 
@@ -128,6 +131,7 @@ export function MobileBotPanel(props: {
   const dividers = {
     items: useNavBarScrollDivider(),
     chats: useNavBarScrollDivider(),
+    artifacts: useNavBarScrollDivider(),
     files: useNavBarScrollDivider()
   }
   const direct = isDirectBotPanelOpen(props.open, props.docked)
@@ -333,6 +337,19 @@ export function MobileBotPanel(props: {
         list={dividers.chats.list}
       />
     ),
+    artifacts: () => (
+      <View style={styles.scroll}>
+        <MobileBotArtifactsTab
+          client={props.client}
+          botId={bot.id}
+          chatId={null}
+          online={props.online}
+          hostName={props.hostName}
+          reads={props.routeBot.reads}
+          onOpenArtifact={openArtifact}
+        />
+      </View>
+    ),
     files: () => (
       <View style={styles.scroll}>
         <MobileFileExplorerPanel
@@ -384,6 +401,19 @@ export function MobileBotPanel(props: {
 
   const fileOpener: BotItemFileOpener = (path, options) =>
     props.onOpenFile(path, showToast, visit(), options)
+  // A produced file opens through the bot panel's file opener (host files allowed); a published
+  // artifact opens its share link off-device.
+  const openArtifact = (file: BotArtifactFile): void => {
+    if (file.source === 'shared') {
+      if (file.shareUrl) {
+        void openExternalLink(file.shareUrl)
+      }
+      return
+    }
+    if (file.path) {
+      fileOpener(file.path, { allowHostFiles: true })
+    }
+  }
   const openItemChat = (item: BotItem, chatId?: string) =>
     props.onOpenChat(itemChatTarget(item, chatId))
   const pageNode =
