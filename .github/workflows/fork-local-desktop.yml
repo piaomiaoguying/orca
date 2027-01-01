@@ -43,10 +43,12 @@ jobs:
         run: pnpm -C mobile install --frozen-lockfile
 
       # The ad-hoc identity fallback ('-') applies outside ORCA_MAC_RELEASE/hourly paths,
-      # which is exactly what a certificate-less fork runner needs. --arm64 matches the
-      # runner and the installed native variants; both arches would demand x64 natives.
+      # which is exactly what a certificate-less fork runner needs. The config's mac.target
+      # lists both arches, and electron-builder only honors --arm64 when target names are
+      # explicit — without `dmg` it expands back to x64 and demands x64 native variants
+      # that a plain `pnpm install` never fetches.
       - name: Build the macOS app
-        run: pnpm build:mac -- --arm64
+        run: pnpm build:mac -- dmg --arm64
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
