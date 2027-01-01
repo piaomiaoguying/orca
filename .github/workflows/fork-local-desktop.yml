@@ -1,0 +1,112 @@
+name: Fork Local Desktop
+
+# Build the fork's macOS app on demand. The local disk cannot hold the full toolchain
+# indefinitely, so packaging runs on GitHub's arm64 mac runner and ships as a release
+# asset. Ad-hoc signed (this fork has no Developer ID certificate), so first launch
+# needs right-click → Open. Dispatch only: mac minutes are dear, builds are on demand.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-local-desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-desktop:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The ad-hoc identity fallback ('-') applies outside ORCA_MAC_RELEASE/hourly paths,
+      # which is exactly what a certificate-less fork runner needs. --arm64 matches the
+      # runner and the installed native variants; both arches would demand x64 natives.
+      - name: Build the macOS app
+        run: pnpm build:mac -- --arm64
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Prepare artifact and checksum
+        id: artifact
+        run: |
+          set -euo pipefail
+          dmg="$(find dist -maxdepth 1 -name '*.dmg' -size +1M | head -1)"
+          test -s "$dmg"
+          version="$(node -p "require('./package.json').version")"
+          commit="$(git rev-parse --short=12 HEAD)"
+          name="$(basename "$dmg")"
+          sha256="$(shasum -a 256 "$dmg" | cut -d' ' -f1)"
+          printf '%s *%s\n' "$sha256" "$name" > "$dmg.sha256"
+          bytes="$(wc -c < "$dmg" | tr -d ' ')"
+          {
+            echo "path=$dmg"
+            echo "sha_path=$dmg.sha256"
+            echo "name=$name"
+            echo "version=$version"
+            echo "commit=$commit"
+            echo "sha256=$sha256"
+            echo "bytes=$bytes"
+          } >> "$GITHUB_OUTPUT"
+          echo "Built $name ($bytes bytes, sha256 $sha256)"
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: orca-local-desktop
+          path: |
+            ${{ steps.artifact.outputs.path }}
+            ${{ steps.artifact.outputs.sha_path }}
+          if-no-files-found: error
+
+      # Rolling tag: every build replaces the asset, so the release always carries the
+      # newest desktop. The artifact above remains as the per-run history.
+      - name: Publish rolling GitHub Release
+        # The artifact above still exists if GitHub refuses the release with HTTP 403.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DMG_PATH: ${{ steps.artifact.outputs.path }}
+          SHA_PATH: ${{ steps.artifact.outputs.sha_path }}
+          VERSION: ${{ steps.artifact.outputs.version }}
+          COMMIT: ${{ steps.artifact.outputs.commit }}
+          SHA256: ${{ steps.artifact.outputs.sha256 }}
+          BYTES: ${{ steps.artifact.outputs.bytes }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/orca-local-desktop-notes.md"
+          {
+            printf 'Fork build of the Orca macOS desktop app (arm64, ad-hoc signed, no Developer ID).\n\n'
+            printf -- '- Version: %s (commit %s)\n' "$VERSION" "$COMMIT"
+            printf -- '- Package: com.stablyai.orca — same app identity and data as the official Orca.\n'
+            printf -- '- First launch: right-click the app → Open (ad-hoc signature).\n\n'
+            printf '### Verify your download\n\n- Size: `%s` bytes\n- SHA-256: `%s`\n' "$BYTES" "$SHA256"
+          } > "$notes"
+          if gh release view local-desktop --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload local-desktop --repo "$GITHUB_REPOSITORY" --clobber "$DMG_PATH" "$SHA_PATH"
+            gh release edit local-desktop --repo "$GITHUB_REPOSITORY" \
+              --title "Orca Local Desktop ($COMMIT)" --notes-file "$notes"
+          else
+            gh release create local-desktop --repo "$GITHUB_REPOSITORY" \
+              --title "Orca Local Desktop ($COMMIT)" --notes-file "$notes" \
+              "$DMG_PATH" "$SHA_PATH"
+          fi
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/local-desktop" >> "$GITHUB_STEP_SUMMARY"
