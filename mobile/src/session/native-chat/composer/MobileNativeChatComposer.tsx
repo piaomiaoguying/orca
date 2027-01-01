@@ -22,6 +22,7 @@ import { MobileNativeChatComposerAttachments } from './attachments/MobileNativeC
 import type { PendingNativeChatFile } from './attachments/mobile-native-chat-file-attachment'
 import { MobileNativeChatComposerAttachButton } from './attachments/MobileNativeChatComposerAttachButton'
 import { useMobileNativeChatPickerPresentation } from '../input/session-options/use-mobile-native-chat-picker-presentation'
+import { SESSION_OPTIONS_CONTEXT } from '../input/session-options/MobileNativeChatSessionOptionPickers'
 import type { PendingNativeChatImage } from './attachments/mobile-native-chat-image-attachment'
 import { mobileNativeChatComposerPasteHandler } from './attachments/mobile-native-chat-composer-paste'
 import { useMobileNativeChatComposerMenu } from './menus/use-mobile-native-chat-composer-menu'
@@ -36,6 +37,7 @@ import { useMobileNativeChatHiddenCharacters } from './hidden-characters/use-mob
 import { MobileNativeChatEditActions } from './field/MobileNativeChatEditActions'
 import {
   MobileNativeChatContextLimitLine,
+  MobileNativeChatContextRing,
   mobileNativeChatContextNearLimit
 } from './commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
@@ -287,6 +289,10 @@ export function MobileNativeChatComposer({
     !mobileNativeChatContextNearLimit(modes.context.usage)
   const collapse = useMobileNativeChatComposerCollapse(collapsed)
   const rail = useMobileNativeChatComposerRail(focused && !editSession)
+  const openContextPage =
+    sessionOptions && !editSession
+      ? () => pickerState[1]({ page: SESSION_OPTIONS_CONTEXT, refocus: focused })
+      : undefined
   const fieldPlaceholder =
     goal.placeholder ?? placeholder ?? t('chat.composer.askAnything', 'Ask anything')
   const followUp = goal.sendFollowUp(sendFollowUp)
@@ -408,6 +414,12 @@ export function MobileNativeChatComposer({
                   />
                 )}
               </MobileNativeChatDictationLeading>
+              {!collapsed && !editSession && modes.context.usage && openContextPage ? (
+                <MobileNativeChatContextRing
+                  usage={modes.context.usage}
+                  onPress={openContextPage}
+                />
+              ) : null}
               {editSession ? mic : null}
               {editSession ? (
                 <MobileNativeChatEditActions
