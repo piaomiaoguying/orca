@@ -25,8 +25,11 @@ import { RESTORE_WITHIN_MS } from '../navigation/restore/launch-place'
 import { processGenerationStore } from '../mobile-web-shell/generations/process-generation-store'
 import { bootAppPage, dropHomeSparePage } from '../mobile-web-shell/page-document/home-spare-page'
 
-/** Building with 0 ships an app that draws Home and Settings itself. */
-export const HOME_PAGE_ENABLED = process.env.EXPO_PUBLIC_ORCA_HOME_PAGE !== '0'
+// Fork: Home and Settings are drawn by the app's own copy by default, not the page the computer
+// serves — the computer-served mobile web app regressed the Android UI (slow frosted-glass blur in
+// the WebView, and the Usage entry this fork removed came back). Set EXPO_PUBLIC_ORCA_HOME_PAGE=1
+// at build time to go back to the computer-served page.
+export const HOME_PAGE_ENABLED = process.env.EXPO_PUBLIC_ORCA_HOME_PAGE === '1'
 
 // Only a backstop: a page that does not draw is replaced by the app's own Home before this.
 const FIRST_FRAME_DEADLINE_MS = 7_000
