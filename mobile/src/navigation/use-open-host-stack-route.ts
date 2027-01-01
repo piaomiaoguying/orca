@@ -19,7 +19,8 @@ let pendingNavigation: PendingHostStackNavigation | null = null
 // Jump back in and notification taps open a session inside its host's document instead of a second one.
 export function useOpenHostStackRoute(
   openInHostDocument = false,
-  keepPlacement = false
+  keepPlacement = false,
+  fromHome = false
 ): (hostId: string, target: HostStackRouteTarget) => void {
   const screenNavigation = useNavigation<HostStackRootNavigation>()
   const container = useNavigationContainerRef()
@@ -76,10 +77,11 @@ export function useOpenHostStackRoute(
         destination,
         // A page is already that document: it pushes the session on its own stack.
         openInHostDocument && Platform.OS !== 'web',
-        keepPlacement
+        keepPlacement,
+        fromHome
       )
       armedRef.current = pendingNavigation
     },
-    [keepPlacement, navigation, openInHostDocument, router, peer, supportsPeerRoutes]
+    [keepPlacement, navigation, openInHostDocument, router, peer, supportsPeerRoutes, fromHome]
   )
 }

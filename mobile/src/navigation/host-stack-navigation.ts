@@ -130,6 +130,13 @@ function awaitsStandaloneSession(route: HostStackNavigationRoute | undefined): b
   }
 }
 
+// A notification's conversation stands in for its computer's list, so Back leaves the host for Home.
+function homeEntry(target: HostStackRouteTarget): HostStackRouteTarget {
+  return isSessionRoute(target)
+    ? { ...target, params: { ...target.params, [STANDALONE_SESSION_PARAM]: '1' } }
+    : target
+}
+
 // Back returns to the opener: over this host's own screen a session stacks, from anywhere else it takes the list's place.
 function overItsOpener(
   navigation: HostStackRootNavigation,
@@ -218,9 +225,12 @@ export function navigateToHostStackRoute(
   router: HostStackRouter,
   hostId: string,
   target: HostStackRouteTarget,
-  openInHostDocument = false
+  openInHostDocument = false,
+  // A tap's pop back to Home is still queued, so the committed stack names screens that pop removes;
+  // reading it would aim an update at a route already gone. Push the host document and let the commit decide.
+  fromHome = false
 ): HostStackNavigationController {
-  const state = navigation.getState()
+  const state = fromHome ? undefined : navigation.getState()
   const hostState = state && focusedHostRoute(state)?.state
   const focused = hostState && focusedRouteOf(hostState)
   if (
@@ -370,9 +380,15 @@ export function coordinateHostStackNavigation(
   requested: HostStackRouteTarget,
   openInHostDocument = false,
   // A relaunch reopens a session over the list it was left on.
-  keepPlacement = false
+  keepPlacement = false,
+  // A notification's conversation is opened over Home, wherever the phone was left.
+  fromHome = false
 ): PendingHostStackNavigation {
-  const target = keepPlacement ? requested : overItsOpener(navigation, hostId, requested)
+  const target = keepPlacement
+    ? requested
+    : fromHome
+      ? homeEntry(requested)
+      : overItsOpener(navigation, hostId, requested)
   if (current?.hostId === hostId && current.controller.isActive()) {
     current.controller.retarget(target, openInHostDocument)
     return current
@@ -380,6 +396,13 @@ export function coordinateHostStackNavigation(
   current?.controller.cancel()
   return {
     hostId,
-    controller: navigateToHostStackRoute(navigation, router, hostId, target, openInHostDocument)
+    controller: navigateToHostStackRoute(
+      navigation,
+      router,
+      hostId,
+      target,
+      openInHostDocument,
+      fromHome
+    )
   }
 }

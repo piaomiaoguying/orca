@@ -2,7 +2,7 @@
   "expo": {
     "name": "Orca Local",
     "slug": "orca-mobile",
-    "version": "0.0.95",
+    "version": "0.0.96",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -92,7 +92,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "dev.orca.app.local",
-      "versionCode": 59
+      "versionCode": 60
     },
     "plugins": [
       "expo-router",
