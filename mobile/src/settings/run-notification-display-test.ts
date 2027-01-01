@@ -66,10 +66,10 @@ async function phoneRefusal(
     )
   }
   if (paired === 0) {
-    return t('settings.notificationDisplayTest.pairDesktop', 'Pair a desktop and try again.')
+    return t('settings.notificationDisplayTest.pairDesktop', 'Pair a computer and try again.')
   }
   return connected === 0
-    ? t('settings.notificationDisplayTest.connectDesktop', 'Connect a desktop and try again.')
+    ? t('settings.notificationDisplayTest.connectDesktop', 'Connect a computer and try again.')
     : null
 }
 

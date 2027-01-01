@@ -18,12 +18,13 @@ describe('fork Home tabs', () => {
     expect(HOME_DESTINATIONS).toEqual([
       'bots',
       'agents',
+      'workspaces',
       'activity',
       'automations',
       'tasks',
       'artifacts'
     ])
-    expect(HOME_TABS).toEqual(['feed', 'bots', 'agents', 'automations', 'activity'])
+    expect(HOME_TABS).toEqual(['feed', 'bots', 'agents', 'workspaces', 'automations', 'activity'])
     expect(HOME_TABS).not.toContain('usage')
     expect(isDefaultHomeTabOrder(HOME_DESTINATIONS)).toBe(true)
   })

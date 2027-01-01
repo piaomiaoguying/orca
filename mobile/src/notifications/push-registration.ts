@@ -13,7 +13,7 @@ import {
   saveNotificationDeliveryPreferences,
   type NotificationDeliveryPreferences
 } from './delivery-policy/notification-delivery-preferences'
-import { NOTIFICATIONS_REMOTE_PUSH_RUNTIME_CAPABILITY as NOTIFICATIONS_REMOTE_PUSH_CAPABILITY } from '../../../src/shared/remote-runtime/protocol/mobile-runtime-capabilities'
+import { NOTIFICATIONS_REMOTE_PUSH_RUNTIME_CAPABILITY as NOTIFICATIONS_REMOTE_PUSH_CAPABILITY } from '#shared/remote-runtime/protocol/mobile-runtime-capabilities'
 import type { UnvalidatedRpcRequestPort } from '../transport/rpc/unvalidated-rpc-request-port'
 import { startRuntimeCapabilityProbe } from '../transport/connection/runtime-capability-probe'
 import {
@@ -23,6 +23,7 @@ import {
 import {
   loadPushNotificationsEnabled,
   loadRemotePushHostRegistrations,
+  readPushNotificationsPreference,
   savePushNotificationsEnabled,
   saveRemotePushHostRegistrations
 } from '../storage/preferences'
@@ -126,7 +127,7 @@ async function reconcileHost(hostId: string): Promise<number | void> {
       current.registered.delete(hostId)
     })
     // A preference change can invalidate a register without disabling push.
-    if (!(await loadPushNotificationsEnabled())) {
+    if (!(await readPushNotificationsPreference()).value) {
       return
     }
   }
@@ -147,7 +148,12 @@ async function reconcileHost(hostId: string): Promise<number | void> {
   if (!state.supported || !isCurrent()) {
     return
   }
-  if (!(await loadPushNotificationsEnabled())) {
+  const preference = await readPushNotificationsPreference()
+  // A temporary storage error is not a decision to disable push.
+  if (!preference.loaded) {
+    return
+  }
+  if (!preference.value) {
     // Saved consent recovers a disable even if its pending-record write failed.
     if (await sendUnregister(client, REQUEST_TIMEOUT_MS)) {
       await mutateRecords((current) => {
@@ -313,7 +319,7 @@ export async function setNotificationDeliveryPreferences(
   value: NotificationDeliveryPreferences
 ): Promise<void> {
   await saveConsent(() => saveNotificationDeliveryPreferences(value))
-  await reconcileAllHosts()
+  void reconcileAllHosts()
 }
 
 // Offline hosts retain the registration until unpaired or its mobile-use lease expires.

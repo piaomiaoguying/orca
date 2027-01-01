@@ -14,9 +14,9 @@ import { loadNotificationDeliveryPreferences } from './delivery-policy/notificat
 import {
   allowsMobilePushDelivery,
   mobilePushAlertContent
-} from '../../../src/shared/notifications/mobile-push-alert'
-import { reservePhoneAlertCooldown } from '../../../src/shared/notifications/notification-burst-cooldown'
-import type { MobileNotificationDispatchEvent } from '../../../src/shared/notifications/mobile-notification-events'
+} from '#shared/notifications/mobile-push-alert'
+import { reservePhoneAlertCooldown } from '#shared/notifications/notification-burst-cooldown'
+import type { MobileNotificationDispatchEvent } from '#shared/notifications/mobile-notification-events'
 import {
   advanceLocalNotificationWatermark,
   loadLocalNotificationWatermark

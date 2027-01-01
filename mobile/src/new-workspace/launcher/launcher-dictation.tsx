@@ -65,7 +65,10 @@ export function useLauncherDictation(args: {
       dictationRouteContextRef,
       flushPendingLiveInputBeforeExternalSend: nothingPending,
       canSend: false,
-      showToast: (toast) => setError(typeof toast === 'string' ? toast : toast.message),
+      showToast: (toast) => {
+        setError(typeof toast === 'string' ? toast : toast.message)
+        return true
+      },
       router,
       dictationMode,
       setDictationMode,

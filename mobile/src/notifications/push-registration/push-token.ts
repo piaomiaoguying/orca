@@ -1,7 +1,7 @@
 import type {
   MobilePushApnsEnvironment,
   MobilePushPlatform
-} from '../../../../src/shared/notifications/mobile-push-contract'
+} from '#shared/notifications/mobile-push-contract'
 
 // Fork build: remote push (APNs/FCM) is disabled on this phone. No push token is ever requested
 // from Google/Apple, so every alert uses the local notification path over the paired desktop’s
