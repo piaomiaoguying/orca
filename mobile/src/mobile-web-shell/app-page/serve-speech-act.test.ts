@@ -13,6 +13,9 @@ vi.mock('../../settings/phone-speech', () => ({
   loadSpeechPreference: speech.loadPreference,
   saveSpeechPreference: speech.savePreference
 }))
+// The act resolves the phone's locale through expo-localization at import time; the Node test
+// environment has no Expo runtime globals.
+vi.mock('expo-localization', () => ({ getLocales: () => [{ languageTag: 'en-US' }] }))
 
 import { serveSpeechAct } from './serve-speech-act'
 
