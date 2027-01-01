@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   build-desktop:
-    runs-on: macos-latest
+    # macos-latest's arm64 pool is capacity-constrained (jobs evicted after ~15 min
+    # queued); macos-large is the same ARM architecture in a less-contended pool.
+    runs-on: macos-large
     timeout-minutes: 90
     steps:
       - name: Checkout
