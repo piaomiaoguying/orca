@@ -73,7 +73,7 @@ export type MobileNativeChatPickerPresentation = { page: string | null; refocus:
 
 /** The sheet's first page: every option at a glance. Other pages are a descriptor's id. */
 const SESSION_OPTIONS_HOME = '\u0000options'
-const SESSION_OPTIONS_CONTEXT = '\u0000context'
+export const SESSION_OPTIONS_CONTEXT = '\u0000context'
 
 export type MobileNativeChatSessionOptionPickersProps = {
   controller: MobileNativeChatSessionOptionsController
