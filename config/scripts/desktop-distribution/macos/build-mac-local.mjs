@@ -33,6 +33,8 @@ export function buildMacLocalElectronBuilderArgs({
   hostArch = process.arch,
   extraArgs = []
 } = {}) {
+  // pnpm can forward the `--` separator into argv; electron-builder drops every flag after it.
+  const filteredExtraArgs = extraArgs.filter((arg) => arg !== '--')
   const args = [
     'exec',
     'electron-builder',
@@ -40,7 +42,7 @@ export function buildMacLocalElectronBuilderArgs({
     'config/electron-builder.config.cjs',
     '--mac'
   ]
-  const hasExplicitArch = extraArgs.some(
+  const hasExplicitArch = filteredExtraArgs.some(
     (arg) => arg === '--x64' || arg === '--arm64' || arg === '--universal'
   )
   const configuredBunAot = env.ORCA_BUNDLED_BUN_AOT_RUNTIME?.trim()
@@ -57,7 +59,7 @@ export function buildMacLocalElectronBuilderArgs({
       args.push('dmg', 'zip', `--${hostArch}`)
     }
   }
-  args.push(...extraArgs)
+  args.push(...filteredExtraArgs)
   return args
 }
 
