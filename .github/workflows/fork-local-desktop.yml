@@ -37,6 +37,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The desktop bundles the phone web app, and mobile/ keeps its own lockfile
+      # outside the root workspace (pnpm-workspace.yaml excludes it on purpose).
+      - name: Install mobile dependencies
+        run: pnpm -C mobile install --frozen-lockfile
+
       # The ad-hoc identity fallback ('-') applies outside ORCA_MAC_RELEASE/hourly paths,
       # which is exactly what a certificate-less fork runner needs. --arm64 matches the
       # runner and the installed native variants; both arches would demand x64 natives.
