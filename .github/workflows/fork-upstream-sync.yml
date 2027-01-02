@@ -37,6 +37,7 @@ jobs:
       behind-count: ${{ steps.gate.outputs.behind_count }}
       unresolved: ${{ steps.resolve.outputs.unresolved }}
       report: ${{ steps.resolve.outputs.report }}
+      pushed: ${{ steps.push.outputs.pushed }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -85,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           node "$RESOLVE_SCRIPT" > resolve-report.json || true
-          unresolved="$(node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync('resolve-report.json','utf8')).unresolved.length)")"
+          unresolved="$(node -e 'const r = JSON.parse(require("fs").readFileSync("resolve-report.json", "utf8")); process.stdout.write(String(r.unresolved.length))')"
           echo "unresolved=$unresolved" >> "$GITHUB_OUTPUT"
           report="$(node -e '
             const r = JSON.parse(require("fs").readFileSync("resolve-report.json", "utf8"));
@@ -105,6 +106,7 @@ jobs:
 
       - name: Commit and push the sync branch
         if: steps.gate.outputs.needs_sync == 'true'
+        id: push
         env:
           BRANCH: ${{ steps.branch.outputs.name }}
         run: |
@@ -114,6 +116,7 @@ jobs:
             -m "Merge upstream stablyai/orca main ($(git rev-parse --short=12 upstream/main)) into fork main" \
             -m "Automated by Fork Upstream Sync; conflicts resolved by rule. See the pull request for the list."
           git push -q --force origin "$BRANCH"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Summarize
         if: steps.gate.outputs.needs_sync == 'true'
@@ -222,7 +225,8 @@ jobs:
   publish:
     name: Merge to main and rebuild what the fork ships
     needs: [sync, checks]
-    if: always() && needs.sync.outputs.needs-sync == 'true'
+    # A sync that never pushed its branch has nothing to open a pull request from.
+    if: always() && needs.sync.outputs.pushed == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     outputs:
