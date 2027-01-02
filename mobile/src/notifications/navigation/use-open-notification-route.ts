@@ -15,23 +15,41 @@ import type { HostStackNavigationState } from '../../navigation/host-stack-navig
 const homeTabOf = (target: NotificationNavigationTarget): string =>
   target.sessionTarget?.name === HOST_GROUP_ROUTE ? 'bots' : 'agents'
 
+// Expo Router's own root navigator holds one internal slot; the app's stack — the level naming its
+// Home anchor `index` — sits beneath it, reached through the focused route's state.
+const appStack = (
+  state: HostStackNavigationState | undefined
+): HostStackNavigationState | undefined => {
+  let current = state
+  while (current) {
+    if (current.routes.some((route) => route.name === 'index')) {
+      return current
+    }
+    current = current.routes[current.index ?? current.routes.length - 1]?.state
+  }
+  return undefined
+}
+
 // A state that has not rehydrated names no focused route; the last entry is the one shown.
-const aboveHome = (state: HostStackNavigationState | undefined): number =>
-  state === undefined ? 0 : Math.max(0, state.index ?? state.routes.length - 1)
+const aboveHome = (state: HostStackNavigationState | undefined): number => {
+  const stack = appStack(state)
+  return stack === undefined ? 0 : Math.max(0, stack.index ?? stack.routes.length - 1)
+}
 
 // A tap's stack, recorded where the app's own log shows it: a Back that lands wrong has to be read
 // against the stack the tap left behind.
 let tapTraces = 0
 function traceTap(stage: string, state: HostStackNavigationState | undefined): void {
   const ts = Date.now()
+  const stack = appStack(state)
   connectionLogStore.append(NATIVE_APP_LOG_ID, {
     id: `notification-tap-${ts}-${++tapTraces}`,
     ts,
     level: 'info',
     message: `notification tap ${stage}`,
     detail: JSON.stringify({
-      index: state?.index,
-      routes: state?.routes.map((route) => route.name)
+      index: stack?.index,
+      routes: stack?.routes.map((route) => route.name)
     })
   })
 }
