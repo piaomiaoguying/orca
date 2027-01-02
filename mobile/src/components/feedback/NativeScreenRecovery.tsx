@@ -60,6 +60,19 @@ export function NativeScreenRecovery({ error, retry, onHome }: NativeScreenRecov
       <Text style={styles.title}>
         {t('components.nativeScreenRecovery.title', 'Something went wrong')}
       </Text>
+      {/* Diagnostic: name the crash so a field report beats a guess. */}
+      <Text style={styles.errorLine}>
+        {error.name}: {error.message}
+      </Text>
+      {error.stack
+        ?.split('\n')
+        .filter((line) => /^\s+at /.test(line))
+        .slice(0, 4)
+        .map((line) => (
+          <Text key={line} style={styles.errorFrame}>
+            {line.trim()}
+          </Text>
+        ))}
       {canRetryCurrentScreen ? (
         <>
           <SheetPrimaryButton
@@ -133,6 +146,16 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.bgBase,
     padding: spacing.xl,
     gap: spacing.md
+  },
+  errorLine: {
+    color: colors.textSecondary,
+    fontSize: typography.bodySize,
+    textAlign: 'center'
+  },
+  errorFrame: {
+    color: colors.textMuted,
+    fontSize: typography.metaSize,
+    textAlign: 'center'
   },
   title: {
     color: colors.textPrimary,

@@ -338,7 +338,11 @@ export function MobileBotPanel(props: {
       />
     ),
     artifacts: () => (
-      <View style={styles.scroll}>
+      <ScrollAnimated.ScrollView
+        {...dividers.artifacts.scrollProps}
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+      >
         <MobileBotArtifactsTab
           client={props.client}
           botId={bot.id}
@@ -348,7 +352,7 @@ export function MobileBotPanel(props: {
           reads={props.routeBot.reads}
           onOpenArtifact={openArtifact}
         />
-      </View>
+      </ScrollAnimated.ScrollView>
     ),
     files: () => (
       <View style={styles.scroll}>
