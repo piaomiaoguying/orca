@@ -28,6 +28,12 @@ const StoredWish = lazyZodSchema(() =>
     people: z.array(
       z.custom<BotRequestAsker>((one) => typeof one === 'object' && one !== null && 'kind' in one)
     ),
+    /** The bot sent a new version of it. */
+    reworded: z.literal(true).optional(),
+    /** Words to the bot, until its new version; none: it is to combine both texts. */
+    told: z
+      .object({ words: z.string().nullable(), by: z.string().nullable(), at: z.number() })
+      .optional(),
     /** Noted right before the text is written, until it is known whether it was. */
     saving: z
       .object({
@@ -35,7 +41,14 @@ const StoredWish = lazyZodSchema(() =>
         /** `by`, or the owner's name then, for a history. */
         name: z.string().nullable().optional(),
         at: z.number(),
-        text: z.object({ before: z.string(), after: z.string() })
+        text: z.object({ before: z.string(), after: z.string() }),
+        /** Who answered, for the audit log of the team the bot was on then; absent where it was on none. */
+        audit: z
+          .object({
+            team: z.string(),
+            by: z.object({ actor: z.string().optional(), byAgent: z.literal(true).optional() })
+          })
+          .optional()
       })
       .optional(),
     decided: z
@@ -47,11 +60,13 @@ const StoredWish = lazyZodSchema(() =>
         text: z.object({ before: z.string(), after: z.string() }).optional()
       })
       .optional(),
-    /** The chat has not heard the answer yet. */
+    /** The chat has not heard the answer, or the words to the bot, yet. */
     owed: z.boolean().optional()
   })
 )
 export type StoredWish = z.infer<typeof StoredWish>
+/** Whose answer it was, and the team that hears of it. */
+export type BotWishAudit = NonNullable<StoredWish['saving']>['audit']
 
 const isKept = ({ decided }: StoredWish): boolean =>
   !decided || decided.at > Date.now() - KEPT_DAYS[decided.how] * DAY_MS

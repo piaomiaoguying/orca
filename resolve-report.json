@@ -1,0 +1,31 @@
+{
+  "resolved": [
+    {
+      "path": "config/unused-export-baseline.txt",
+      "side": "theirs",
+      "why": "ratchet baseline may only shrink; upstream pruned it"
+    },
+    {
+      "path": "mobile/app.json",
+      "side": "ours",
+      "why": "fork keeps its own app identity, version and package id"
+    },
+    {
+      "path": "mobile/src/home/MobileHomeScreen.tsx",
+      "side": "ours",
+      "why": "the fork removed the Home Usage tab"
+    },
+    {
+      "path": "mobile/src/home/tabs/home-tab-icons.tsx",
+      "side": "theirs",
+      "why": "upstream rewrote the tab icon set; re-delete the Usage row on top of it"
+    }
+  ],
+  "deleted": [
+    {
+      "path": "mobile/src/home/tabs/mobile-home-usage-styles.ts",
+      "why": "nothing imports the usage styles once the Usage tab is gone"
+    }
+  ],
+  "unresolved": []
+}

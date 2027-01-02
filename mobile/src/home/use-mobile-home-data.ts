@@ -23,9 +23,11 @@ import {
 } from '../host-catalog/host-catalog-selection'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import { phoneAccount } from '../account/phone-account'
+import { computersServiceUrl } from '../account/sign-in-service-url'
 import { phoneComputers } from '../account/computers/phone-computers'
 import {
   useAccountComputersRefresh,
+  useConnectedByItself,
   useHomeComputers,
   useReadOnFocus
 } from '../account/computers/use-account-computers'
@@ -74,6 +76,7 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
   const [homeFocused, setHomeFocused] = useState(false)
   useAccountComputersRefresh(homeFocused, hostCatalog.length === 0)
   const hosts = useMemo(() => selectConnectableHostProfiles(hostCatalog), [hostCatalog])
+  const connecting = useConnectedByItself(homeFocused, setLoadedHostCatalog) && hosts.length === 0
   const connections = useMobileHomeHostConnections(hosts, hostCatalog)
   const { allClients, hostLastConnected, hostStates: rawHostStates } = connections
   const hostConnections = useMemo(() => projectHomeHostConnections(allClients), [allClients])
@@ -195,15 +198,15 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     [sortedHosts, hostStates]
   )
   const { autoConnectHostIds, hostAttempts } = connections
-  const unreachableHosts = useHomeUnreachableHosts(
+  const { unreachableHosts, onDemandHosts } = useHomeUnreachableHosts(
     hosts,
     { autoConnectHostIds, hostAttempts, hostConnections, hostLastConnected, hostStates },
     now
   )
   // A desktop still dialing may yet connect; one Home never dials or gave up on won't.
-  const hostsConnecting = hosts.some(
-    (host) => hostStates[host.id] !== 'connected' && !unreachableHosts.has(host.id)
-  )
+  const hostsConnecting =
+    connecting ||
+    hosts.some((host) => hostStates[host.id] !== 'connected' && !unreachableHosts.has(host.id))
   const waitingAgents = useMemo(() => selectWaitingAgents(agentList), [agentList])
   // A computer still redialing keeps its count; one Home gave up on keeps only its rows on Feed.
   const agentsNeedingYou = useMemo(
@@ -220,9 +223,11 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     autoConnectHostIds,
     hostAttempts,
     unreachableHosts,
-    hostCatalogLoaded
+    // Nor while signing in may still bring the first computer.
+    hostCatalogLoaded && !(computersServiceUrl && hosts.length === 0)
   )
   const bots = useHomeBots({
+    connecting,
     homeHosts,
     hosts: sortedHosts,
     hostStates,
@@ -257,8 +262,17 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
   const watching = useAppInForeground(homeFocused)
   const { asks, askingBotIds, unfetchedItemsByBot } = needsYou
   const liveBotsList = useMemo(
-    () => ({ bots, asks, askingBotIds, unfetchedItemsByBot, now, botAsks, activityNeedsYou }),
-    [bots, asks, askingBotIds, unfetchedItemsByBot, now, botAsks, activityNeedsYou]
+    () => ({
+      bots,
+      asks,
+      askingBotIds,
+      unfetchedItemsByBot,
+      now,
+      botAsks,
+      activityNeedsYou,
+      onDemandHosts
+    }),
+    [bots, asks, askingBotIds, unfetchedItemsByBot, now, botAsks, activityNeedsYou, onDemandHosts]
   )
   const settledBotsList = useSettledBotsList({
     current: liveBotsList,
@@ -281,7 +295,7 @@ export function useMobileHomeData(options?: { readAllBotAsks?: boolean }) {
     applyAgentActivity: agentActivity.apply,
     changeThread,
     activeAgents,
-    activePending,
+    activePending: activePending || connecting,
     answers,
     bots,
     agentList,
