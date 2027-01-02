@@ -2,6 +2,7 @@ import { defaultCancelTimer, defaultScheduleTimer, type ScheduleTimer } from '..
 import type { MobileRelayRpcSession } from './mobile-relay-rpc-session-contract'
 import { isExplicitCredentialRejection } from './relay-credential-eligibility'
 import {
+  isOpeningTimeout,
   ReplacementAuthenticationTimeoutError,
   waitForAuthenticated
 } from './replacement-session-authentication'
@@ -15,7 +16,7 @@ function choosePreferredFailure(primaryError: Error | null, backupError: Error |
   }
   if (
     backupError &&
-    (!(backupError instanceof ReplacementAuthenticationTimeoutError) || !primaryError) &&
+    (!isOpeningTimeout(backupError) || !primaryError) &&
     (!primaryError || primaryError instanceof ReplacementAuthenticationTimeoutError)
   ) {
     return backupError
