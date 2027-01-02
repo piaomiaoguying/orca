@@ -144,11 +144,18 @@ export function pageFaultSummary(error: BridgeErrorCapture): string {
   return maskUserText(summary)
 }
 
-export function pageFaultLine(error: BridgeErrorCapture, contained = false): ShellLifecycleLine {
+export function pageFaultLine(
+  error: BridgeErrorCapture,
+  contained = false,
+  stack?: string
+): ShellLifecycleLine {
+  const summary = pageFaultSummary(error)
+  // The first frames name the chunk and position that threw, so a connection log carries the fault's place.
+  const frames = stack === undefined ? [] : stack.split('\n').slice(0, 5)
   return pageLine(
     'warn',
     contained ? 'Web shell: a row of the page failed' : 'Web shell: page faulted',
-    pageFaultSummary(error)
+    frames.length === 0 ? summary : `${summary} | ${frames.join(' | ')}`
   )
 }
 

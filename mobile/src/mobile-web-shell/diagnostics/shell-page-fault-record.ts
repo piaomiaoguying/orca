@@ -20,7 +20,7 @@ export function recordShellPageFault(
   pathname: string
 ): void {
   console.warn('[web-shell] the page faulted', error)
-  recordShellLifecycleLine(hostId, pageFaultLine(error, stacks.contained))
+  recordShellLifecycleLine(hostId, pageFaultLine(error, stacks.contained, stacks.stack))
   recordPageCrash(error, stacks, {
     // The manifest's pattern names the screen without its ids.
     route: routePatterns.find((pattern) => matchesRoutePattern(pathname, pattern)) ?? 'unlisted',
