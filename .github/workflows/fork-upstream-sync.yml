@@ -314,6 +314,9 @@ jobs:
 
       - name: Rebuild the macOS desktop app
         if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
+        # The sync has already landed on main by here, so a rebuild GitHub refuses (a switched-off
+        # workflow, a busy mac pool) is a warning rather than a failed run.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
