@@ -240,11 +240,8 @@ export function MobileBotPanel(props: {
 
   const page = pager.page
   const shownItem = page?.startsWith('item:') ? walk.shown(page.slice('item:'.length)) : null
-  const visit = useBotItemVisit(
-    props.shown,
-    `${props.hostKey}\n${bot.id}\n${tab}\n${page ?? ''}\n${shownItem?.uid ?? ''}`,
-    props.client
-  )
+  const visitKey = `${props.hostKey}\n${bot.id}\n${tab}\n${page ?? ''}\n${shownItem?.uid ?? ''}`
+  const visit = useBotItemVisit(props.shown, visitKey, props.client)
   const openWorker = (worker: BotChatTreeWorker) =>
     openBotItemWorker(worker, {
       client: props.client,
@@ -289,6 +286,21 @@ export function MobileBotPanel(props: {
     </>
   )
 
+  const fileOpener: BotItemFileOpener = (path, options) =>
+    props.onOpenFile(path, showToast, visit(), options)
+  // A produced file opens through the file opener (host files allowed); a published artifact opens
+  // its share link off-device. Declared before the tabs record, whose render reads it below.
+  const openArtifact = (file: BotArtifactFile): void => {
+    if (file.source === 'shared') {
+      if (file.shareUrl) {
+        void openExternalLink(file.shareUrl)
+      }
+      return
+    }
+    if (file.path) {
+      fileOpener(file.path, { allowHostFiles: true })
+    }
+  }
   const tabs: Record<PanelTab, () => ReactNode> = {
     items: () => (
       <ScrollAnimated.ScrollView
@@ -411,21 +423,6 @@ export function MobileBotPanel(props: {
     </View>
   )
 
-  const fileOpener: BotItemFileOpener = (path, options) =>
-    props.onOpenFile(path, showToast, visit(), options)
-  // A produced file opens through the bot panel's file opener (host files allowed); a published
-  // artifact opens its share link off-device.
-  const openArtifact = (file: BotArtifactFile): void => {
-    if (file.source === 'shared') {
-      if (file.shareUrl) {
-        void openExternalLink(file.shareUrl)
-      }
-      return
-    }
-    if (file.path) {
-      fileOpener(file.path, { allowHostFiles: true })
-    }
-  }
   const openItemChat = (item: BotItem, chatId?: string) =>
     props.onOpenChat(itemChatTarget(item, chatId))
   const pageNode =
