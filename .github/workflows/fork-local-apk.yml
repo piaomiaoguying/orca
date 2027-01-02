@@ -92,7 +92,10 @@ jobs:
           test -s "$apk"
           version="$(node -p "require('./app.json').expo.version")"
           version_code="$(node -p "require('./app.json').expo.android.versionCode")"
-          out="$RUNNER_TEMP/orca-local-v${version}-${version_code}.apk"
+          # app.json's version is reused across builds, so the run number is what makes a build's
+          # identity unique; without it a later build overwrote an earlier one's release.
+          build="v${version}-${version_code}-r${GITHUB_RUN_NUMBER}"
+          out="$RUNNER_TEMP/orca-local-${build}.apk"
           cp "$apk" "$out"
           sha256="$(sha256sum "$out" | cut -d' ' -f1)"
           printf '%s *%s\n' "$sha256" "$(basename "$out")" > "$out.sha256"
@@ -104,7 +107,7 @@ jobs:
             echo "version_code=$version_code"
             echo "sha256=$sha256"
             echo "bytes=$bytes"
-            echo "tag=local-v${version}-${version_code}"
+            echo "tag=local-${build}"
           } >> "$GITHUB_OUTPUT"
           echo "Built $out ($bytes bytes, sha256 $sha256)"
 
@@ -141,16 +144,17 @@ jobs:
             printf -- '- Alerts arrive while Orca Local is connected to a paired desktop; keep the app open or allow the background connection.\n\n'
             printf '### Verify your download\n\n- Size: `%s` bytes\n- SHA-256: `%s`\n' "$APK_BYTES" "$APK_SHA256"
           } > "$notes"
+          title="Orca Local $APK_VERSION ($APK_VERSION_CODE) — build $GITHUB_RUN_NUMBER"
           if gh release view "$APK_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$APK_TAG" --repo "$GITHUB_REPOSITORY" --clobber "$APK_PATH" "$APK_PATH.sha256"
-            gh release edit "$APK_TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
+            gh release edit "$APK_TAG" --repo "$GITHUB_REPOSITORY" --title "$title" --notes-file "$notes"
           else
             # Creating a release with --target <commit> asks the token for workflows:write when that
             # commit changed .github/workflows, which GITHUB_TOKEN cannot hold (HTTP 403). Point the
             # release at the branch head instead (--target defaults to the default branch, which
             # carries the build's workflow file).
             gh release create "$APK_TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "Orca Local $APK_VERSION ($APK_VERSION_CODE)" --notes-file "$notes" \
+              --title "$title" --notes-file "$notes" \
               "$APK_PATH" "$APK_PATH.sha256"
           fi
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$APK_TAG" >> "$GITHUB_STEP_SUMMARY"
