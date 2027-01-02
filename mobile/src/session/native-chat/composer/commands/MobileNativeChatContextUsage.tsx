@@ -106,6 +106,35 @@ export function MobileNativeChatContextRingButton({
   )
 }
 
+/** A persistent context indicator in the composer's action row: ring + percentage, tappable to open the Context page. */
+export function MobileNativeChatContextRing({
+  usage,
+  onPress
+}: {
+  usage: NativeChatContextUsageSummary
+  onPress: () => void
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const { filled } = contextUsageRingReadout(usage)
+  const percent = Math.round(filled)
+  const tint = contextTint(usage.percentage, colors)
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('chat.contextUsage.title', 'Context')}, ${percent}% used`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.ringInline, pressed && pressedStyle]}
+    >
+      <ContextRing filled={filled} tint={tint} />
+      <Text style={[styles.ringInlineText, { color: tint }]} numberOfLines={1}>
+        {percent}%
+      </Text>
+    </Pressable>
+  )
+}
+
 /** The composer's one context line, shown only near the window's end; the options sheet has the rest. */
 export const MobileNativeChatContextLimitLine = memo(function MobileNativeChatContextLimitLine({
   usage,
@@ -218,6 +247,18 @@ const stylesSheet = themedStyleSheet((colors) => ({
   },
   // A 44 pt target around the 16 pt ring.
   ringButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ringInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xs,
+    paddingVertical: spacing.xxs,
+    borderRadius: radii.pill
+  },
+  ringInlineText: {
+    fontSize: 11,
+    fontWeight: '600'
+  },
   track: {
     height: 4,
     marginTop: spacing.sm,
