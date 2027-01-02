@@ -1,4 +1,5 @@
 import type { ActiveGeneration } from '../generations/generation-store'
+import { connectionLogStore } from '../../diagnostics/connection/persisted-connection-log-store'
 import {
   refuseSharedAppPage,
   sharedAppPageFor,
@@ -43,7 +44,15 @@ export function createSharedPageEffects({ hostId, session }: Screen): SharedPage
       if (effect.kind === 'open-cache') {
         // The host surface draws from the app's own copy: inside the computer's shared
         // bundle the artifacts tab faults its bundle and reloads to the host list.
-        if (session().routePathname.startsWith('/h/')) {
+        const routePathname = session().routePathname
+        connectionLogStore.append(hostId, {
+          id: `diag-gate-${Date.now()}`,
+          ts: Date.now(),
+          level: 'info',
+          message: 'diag: shared-page gate decision',
+          detail: `${routePathname} shared=${!routePathname.startsWith('/h/')}`
+        })
+        if (routePathname.startsWith('/h/')) {
           return false
         }
         using = await sharedAppPageFor(hostId, () => {
