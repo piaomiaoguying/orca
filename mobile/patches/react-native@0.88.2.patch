@@ -514,3 +514,20 @@ index 0be465bec546dc321a1d37d258bdc39d7721f880..809ecbb9d7c33597e9dbaab05c1d02f8
    _activate(event: GestureResponderEvent): void {
      const {onPressIn} = this._config;
      const {pageX, pageY} = getTouchFromPressEvent(event);
+diff --git a/ReactAndroid/src/main/java/com/facebook/react/views/textinput/ReactEditText.kt b/ReactAndroid/src/main/java/com/facebook/react/views/textinput/ReactEditText.kt
+index 4c4bb25..2025573 100644
+--- a/ReactAndroid/src/main/java/com/facebook/react/views/textinput/ReactEditText.kt
++++ b/ReactAndroid/src/main/java/com/facebook/react/views/textinput/ReactEditText.kt
+@@ -749,6 +749,12 @@ public open class ReactEditText public constructor(context: Context) : AppCompat
+       return
+     }
+ 
++    // The field already holds this text, as right after an IME commit. Rewriting the whole buffer
++    // drops the composing region, so the IME's next correction lands at the caret instead of there.
++    if (reactTextUpdate.text.isNotEmpty() && TextUtils.equals(text, reactTextUpdate.text)) {
++      return
++    }
++
+     if (DEBUG_MODE) {
+       FLog.e(
+           TAG,
