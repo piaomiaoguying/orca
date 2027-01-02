@@ -29,14 +29,17 @@ function MobileNativeChatVisualPlaceholder() {
 }
 
 export function useMobileNativeChatVisualRenderer(
-  source: MobileNativeChatVisualSource | null
+  source: MobileNativeChatVisualSource | null,
+  onOpenPath?: (path: string) => void
 ): MobileNativeChatVisualRender | null {
   return useMemo(
     () =>
       source
-        ? (directive) => <MobileNativeChatVisual directive={directive} source={source} />
+        ? (directive) => (
+            <MobileNativeChatVisual directive={directive} source={source} onOpenPath={onOpenPath} />
+          )
         : null,
-    [source]
+    [source, onOpenPath]
   )
 }
 
@@ -98,10 +101,12 @@ function OpenedMobileNativeChatVisualDrawer({
 
 export const MobileNativeChatVisual = memo(function MobileNativeChatVisual({
   directive,
-  source
+  source,
+  onOpenPath
 }: {
   directive: NativeChatVisualDirective
   source: MobileNativeChatVisualSource
+  onOpenPath?: (path: string) => void
 }) {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
@@ -143,7 +148,8 @@ export const MobileNativeChatVisual = memo(function MobileNativeChatVisual({
     html: state.html,
     hasLocalImages: state.hasLocalImages,
     title,
-    onFailed: onFrameFailed
+    onFailed: onFrameFailed,
+    ...(onOpenPath === undefined ? {} : { onOpenPath })
   }
   return (
     <View style={styles.frame}>

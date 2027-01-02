@@ -20,6 +20,7 @@ export const NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX = 'orca-chat-visual:'
 
 const NATIVE_CHAT_VISUAL_SIZE_TYPE = 'orca-visual-size'
 const NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE = 'orca-visual-open-link'
+const NATIVE_CHAT_VISUAL_OPEN_PATH_TYPE = 'orca-visual-open-path'
 const NATIVE_CHAT_VISUAL_THEME_TYPE = 'orca-visual-theme'
 const NATIVE_CHAT_VISUAL_PING_TYPE = 'orca-visual-ping'
 const NATIVE_CHAT_VISUAL_PONG_TYPE = 'orca-visual-pong'
@@ -69,6 +70,7 @@ function bootstrapScript(channel: string): string {
     channel,
     size: NATIVE_CHAT_VISUAL_SIZE_TYPE,
     link: NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE,
+    path: NATIVE_CHAT_VISUAL_OPEN_PATH_TYPE,
     theme: NATIVE_CHAT_VISUAL_THEME_TYPE,
     ping: NATIVE_CHAT_VISUAL_PING_TYPE,
     pong: NATIVE_CHAT_VISUAL_PONG_TYPE,
@@ -108,6 +110,18 @@ for (var r = 0; r < rtcNames.length; r++) {
 document.addEventListener('click', function (event) {
   var node = event.target
   while (node && node.nodeType !== 1) node = node.parentNode
+  // A visual marks a row with a filesystem path the host can open; a link cannot name one.
+  var marked = node && node.closest ? node.closest('[data-path]') : null
+  if (marked) {
+    // The row's own copy button keeps its action.
+    if (node.closest('[data-copy]') || node.closest('a[href]')) return
+    var markedPath = marked.getAttribute('data-path') || ''
+    if (markedPath && event.isTrusted) {
+      event.preventDefault()
+      send({ type: C.path, path: markedPath })
+    }
+    return
+  }
   var anchor = node && node.closest ? node.closest('a[href]') : null
   if (!anchor) return
   var href = anchor.getAttribute('href') || ''
@@ -247,6 +261,8 @@ ${args.html}`
 type NativeChatVisualFrameMessage =
   | { kind: 'size'; height: number }
   | { kind: 'open-link'; url: string }
+  /** A row's filesystem path, for a host that can open it where a link cannot reach. */
+  | { kind: 'open-path'; path: string }
   /** Forwarded input; the host checks whether the transcript actually moved. */
   | { kind: 'reader-scroll'; input: 'wheel'; deltaY: number }
   | { kind: 'reader-scroll'; input: 'touch' }
@@ -295,6 +311,13 @@ export function readNativeChatVisualFrameMessage(
     } catch {
       return null
     }
+  }
+  if (data.type === NATIVE_CHAT_VISUAL_OPEN_PATH_TYPE) {
+    const path = 'path' in data ? data.path : undefined
+    if (typeof path !== 'string' || path.length === 0 || path.length > MAX_LINK_LENGTH) {
+      return null
+    }
+    return { kind: 'open-path', path }
   }
   return null
 }

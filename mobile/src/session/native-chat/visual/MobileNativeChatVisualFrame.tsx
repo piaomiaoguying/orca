@@ -4,7 +4,8 @@ import { StyleSheet } from 'react-native'
 import {
   buildNativeChatVisualDocument,
   nativeChatVisualThemeMessage,
-  newNativeChatVisualChannel
+  newNativeChatVisualChannel,
+  readNativeChatVisualFrameMessage
 } from '../../../../../src/shared/native-chat/visuals/native-chat-visual-shell'
 import { MotionView } from '../../../components/motion/css-transition'
 import { MOTION_ROLES } from '../../../components/motion/motion-roles'
@@ -28,6 +29,8 @@ type MobileNativeChatVisualFrameProps = {
   title: string
   mode: MobileNativeChatVisualHostMode
   onFailed: () => void
+  /** A row's path the visual asked the host to open; only the scripted frame can report one. */
+  onOpenPath?: (path: string) => void
 }
 
 const FADE = { duration: MOTION_ROLES.contentSwap.crossfadeMs, curve: EASE_OUT } as const
@@ -36,7 +39,8 @@ export const MobileNativeChatVisualFrame = memo(function MobileNativeChatVisualF
   html,
   hasLocalImages,
   title,
-  mode
+  mode,
+  onOpenPath
 }: MobileNativeChatVisualFrameProps) {
   const scripted = useMobileNativeChatVisualFrameGrant()
   const allowExternalOrigins = hasLocalImages === false
@@ -50,7 +54,7 @@ export const MobileNativeChatVisualFrame = memo(function MobileNativeChatVisualF
       style={[mode === 'inline' ? styles.inline : styles.fullscreen, arrival.style]}
     >
       {scripted ? (
-        <ScriptedVisualFrame {...{ html, allowExternalOrigins, title, onLoad }} />
+        <ScriptedVisualFrame {...{ html, allowExternalOrigins, title, onLoad, onOpenPath }} />
       ) : (
         <SealedVisualFrame {...{ html, allowExternalOrigins, title }} />
       )}
@@ -69,8 +73,9 @@ function ScriptedVisualFrame({
   html,
   allowExternalOrigins,
   title,
-  onLoad
-}: VisualFrameProps & { onLoad: () => void }) {
+  onLoad,
+  onOpenPath
+}: VisualFrameProps & { onLoad: () => void; onOpenPath?: (path: string) => void }) {
   const colorScheme = useMobileColorScheme()
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const loadedRef = useRef(false)
@@ -88,6 +93,21 @@ function ScriptedVisualFrame({
       )
     }
   }, [channel, colorScheme])
+
+  // The frame posts to its parent, so the app reads what a visual asks for from here.
+  useEffect(() => {
+    if (onOpenPath === undefined) {
+      return
+    }
+    const onMessage = (event: MessageEvent): void => {
+      const message = readNativeChatVisualFrameMessage(event.data, channel)
+      if (message?.kind === 'open-path') {
+        onOpenPath(message.path)
+      }
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [channel, onOpenPath])
 
   return (
     <iframe

@@ -148,7 +148,13 @@ export function MobileNativeChatOverlayContent({
   useLayoutEffect(() => senderSource?.updateDock(dockWorkers), [senderSource, dockWorkers])
   useLayoutEffect(() => () => senderSource?.updateDock(), [senderSource])
   const composerTray = useMobileNativeChatControllerTray(controller, taskList)
-  const visuals = useMobileNativeChatVisualRenderer(controller.nativeChatVisualSource)
+  // Held in a ref so a visual's frame keeps its identity while the chat's file wiring changes.
+  const openVisualPathTarget = useRef<((pathText: string) => void) | undefined>(undefined)
+  const openVisualPath = useCallback((path: string) => openVisualPathTarget.current?.(path), [])
+  const visuals = useMobileNativeChatVisualRenderer(
+    controller.nativeChatVisualSource,
+    openVisualPath
+  )
   const replyReveals = useMobileNativeChatReplyReveals(folded, streaming !== null, sendSurfaceId)
   const itemSource = controller.nativeChatItemSource
   const detailSource = useMobileNativeChatDetailSource(itemSource, fullContent.detail)
@@ -162,6 +168,7 @@ export function MobileNativeChatOverlayContent({
     connState,
     onOpenFile
   })
+  openVisualPathTarget.current = openFile ?? undefined
   const queuedComposerContext = useMemo(
     () => ({
       agent,
