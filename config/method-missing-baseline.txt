@@ -14,7 +14,6 @@
 1 mobile/src/session/agent-launch/agent-launch-request.ts
 1 mobile/src/session/native-chat/input/prompts/use-mobile-worker-approvals.ts
 1 mobile/src/session/native-chat/input/tasks/use-mobile-worker-dock.ts
-1 mobile/src/settings/run-notification-display-test.ts
 1 mobile/src/source-control/changes/mobile-git-status.ts
 1 mobile/src/source-control/review/pull-request/mobile-gitlab-mr-rpc.ts
 1 mobile/src/transport/rpc/mobile-method-unavailable.ts

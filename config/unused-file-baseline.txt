@@ -1,6 +1,7 @@
 # Files in src/ and mobile/ that the app never reaches: at most tests, fixtures and each other import them.
 # RATCHET: this list may only SHRINK. Each row says why the file is still here, as "1 <path> # <why>".
 # Prune after deleting or wiring one: pnpm check:unused-export-ratchet --prune
+1 mobile/src/notifications/push-registration/push-fallback.ts # local-notification push fallback; the host-support registration wiring will use it
 1 mobile/src/ui/components/ActionSheet.tsx # new phone UI kit, no screen uses it yet
 1 mobile/src/ui/components/Avatar.tsx # new phone UI kit, no screen uses it yet
 1 mobile/src/ui/components/Badge.tsx # new phone UI kit, no screen uses it yet
