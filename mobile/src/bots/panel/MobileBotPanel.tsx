@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Animated as ScrollAnimated, View, type HostInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
+import { connectionLogStore } from '../../diagnostics/connection/persisted-connection-log-store'
 import {
   BOT_ITEM_NO_FILTER,
   botItemStaleDays,
@@ -264,6 +265,13 @@ export function MobileBotPanel(props: {
     props.onOpenChat({ chatId: chat.chatId ?? null, home: chat.origin === 'home' })
   const treeActions = { openChat, openWorker }
   const switchTab = (next: PanelTab) => {
+    connectionLogStore.append(props.hostId, {
+      id: `diag-tab-${Date.now()}`,
+      ts: Date.now(),
+      level: 'info',
+      message: 'diag: bot panel tab switch',
+      detail: next
+    })
     setSelected(new Set())
     setVisited((current) => (current.has(next) ? current : new Set(current).add(next)))
     setTab(next)
