@@ -2,7 +2,8 @@ name: Fork Local APK
 
 # Builds the fork's local-notification Android APK on GitHub-hosted runners, so nothing has to be
 # installed on a developer machine. Publishing to this fork's main branch (or starting the
-# workflow by hand) rebuilds it; each successful run attaches the APK to a GitHub Release.
+# workflow by hand) rebuilds it; each successful run attaches the APK to a GitHub Release and
+# refreshes a `local-latest` release whose download URL never changes.
 on:
   push:
     branches:
@@ -128,6 +129,7 @@ jobs:
           APK_TAG: ${{ steps.apk.outputs.tag }}
           APK_VERSION: ${{ steps.apk.outputs.version }}
           APK_VERSION_CODE: ${{ steps.apk.outputs.version_code }}
+          LATEST_TAG: local-latest
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/orca-local-release-notes.md"
@@ -152,4 +154,24 @@ jobs:
               "$APK_PATH" "$APK_PATH.sha256"
           fi
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$APK_TAG" >> "$GITHUB_STEP_SUMMARY"
+
+          # Fixed asset name, so one download URL stays valid across every build.
+          stable="$RUNNER_TEMP/orca-local.apk"
+          cp "$APK_PATH" "$stable"
+          printf '%s *orca-local.apk\n' "$APK_SHA256" > "$stable.sha256"
+          latest_notes="$RUNNER_TEMP/orca-local-latest-notes.md"
+          {
+            printf 'Rolling latest fork build. The asset name never changes, so this URL always serves the newest APK:\n\n'
+            printf '    %s/%s/releases/download/%s/orca-local.apk\n\n' \
+              "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$LATEST_TAG"
+            printf -- '- Current: %s (%s) — build %s\n' "$APK_VERSION" "$APK_VERSION_CODE" "$GITHUB_RUN_NUMBER"
+            printf -- '- SHA-256: `%s`\n' "$APK_SHA256"
+          } > "$latest_notes"
+          # Recreate instead of edit: GitHub orders the release list by creation time, so a rolling
+          # release left in place sinks below every newer versioned build.
+          gh release delete "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes >/dev/null 2>&1 || true
+          gh release create "$LATEST_TAG" --repo "$GITHUB_REPOSITORY" \
+            --title "Orca Local $APK_VERSION ($APK_VERSION_CODE) — latest" --notes-file "$latest_notes" \
+            "$stable" "$stable.sha256"
+          echo "Rolling latest: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$LATEST_TAG" >> "$GITHUB_STEP_SUMMARY"
           
