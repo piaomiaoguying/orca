@@ -115,7 +115,12 @@ jobs:
           git commit -q \
             -m "Merge upstream stablyai/orca main ($(git rev-parse --short=12 upstream/main)) into fork main" \
             -m "Automated by Fork Upstream Sync; conflicts resolved by rule. See the pull request for the list."
-          git push -q --force origin "$BRANCH"
+          git push -q --force origin "$BRANCH" || {
+            # GitHub answers a push that touches .github/workflows with a scope check that can
+            # time out server-side; a second attempt gets through.
+            sleep 15
+            git push -q --force origin "$BRANCH"
+          }
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Summarize
