@@ -17,7 +17,9 @@ concurrency:
 
 jobs:
   build-desktop:
-    runs-on: macos-latest
+    # macos-latest's arm64 pool is capacity-constrained (jobs evicted after ~15 min
+    # queued); macos-large is the same ARM architecture in a less-contended pool.
+    runs-on: macos-large
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -43,12 +45,19 @@ jobs:
         run: pnpm -C mobile install --frozen-lockfile
 
       # The ad-hoc identity fallback ('-') applies outside ORCA_MAC_RELEASE/hourly paths,
-      # which is exactly what a certificate-less fork runner needs. --arm64 matches the
-      # runner and the installed native variants; both arches would demand x64 natives.
+      # which is exactly what a certificate-less fork runner needs. The config's mac.target
+      # lists both arches, and electron-builder only honors --arm64 when target names are
+      # explicit — without `dmg` it expands back to x64 and demands x64 native variants
+      # that a plain `pnpm install` never fetches.
+      # CSC_NAME='-' ad-hoc signs the outer app: an empty runner keychain makes
+      # electron-builder skip signing entirely, and arm64 refuses unsigned apps.
+      # `--publish never` drops the config's github publish (owner stablyai, unreachable
+      # with this repo's token); the rolling release below is the fork's publisher.
       - name: Build the macOS app
-        run: pnpm build:mac -- --arm64
+        run: pnpm build:mac -- dmg --arm64 --publish never
         env:
           NODE_OPTIONS: --max-old-space-size=4096
+          CSC_NAME: "-"
 
       - name: Prepare artifact and checksum
         id: artifact
@@ -101,7 +110,7 @@ jobs:
           {
             printf 'Fork build of the Orca macOS desktop app (arm64, ad-hoc signed, no Developer ID).\n\n'
             printf -- '- Version: %s (commit %s)\n' "$VERSION" "$COMMIT"
-            printf -- '- Package: com.stablyai.orca — same app identity and data as the official Orca.\n'
+            printf -- '- Package: com.piaomiaoguying.orca.local — its own macOS identity, so privacy grants stay separate from the official Orca. Workspace data is still shared.\n'
             printf -- '- First launch: right-click the app → Open (ad-hoc signature).\n\n'
             printf '### Verify your download\n\n- Size: `%s` bytes\n- SHA-256: `%s`\n' "$BYTES" "$SHA256"
           } > "$notes"
