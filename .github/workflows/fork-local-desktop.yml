@@ -57,7 +57,7 @@ jobs:
         run: pnpm build:mac -- dmg --arm64 --publish never
         env:
           NODE_OPTIONS: --max-old-space-size=4096
-          CSC_NAME: "-"
+          CSC_NAME: '-'
 
       - name: Prepare artifact and checksum
         id: artifact
