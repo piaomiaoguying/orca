@@ -31,6 +31,13 @@ const RULES = [
     post: dropUsageArtifacts
   },
   {
+    // Upstream re-chained the WebSocket builder; the fork's keep-alive pings have to survive it.
+    test: /^mobile\/plugins\/android-websocket-writes\.js$/,
+    side: 'theirs',
+    why: "upstream re-chained the WebSocket builder; re-add the fork's keep-alive pings",
+    post: readdKeepAlivePings
+  },
+  {
     // Modify/delete: the fork deleted it and nothing imports it once the Usage tab is gone.
     test: /^mobile\/src\/home\/tabs\/mobile-home-usage-styles\.ts$/,
     action: 'delete',
@@ -168,6 +175,23 @@ function dropUnusedImports(lines) {
       .join('\n')
     return names.some((name) => new RegExp(`\\b${name}\\b`).test(rest))
   })
+}
+
+/** Upstream re-chained the builder; the fork's transport pings keep the relay path alive. */
+function readdKeepAlivePings(text) {
+  if (/\bpingInterval\b/.test(text)) {
+    return text
+  }
+  return text.replace(
+    /^([ \t]*)\.minWebSocketMessageToCompress\(Long\.MAX_VALUE\)$/m,
+    (_match, indent) =>
+      [
+        `${indent}.minWebSocketMessageToCompress(Long.MAX_VALUE)`,
+        `${indent}// Orca Local: transport-level WebSocket pings keep the proxy/relay path alive and detect`,
+        `${indent}// half-open sockets while the app's JS timers are frozen in the background.`,
+        `${indent}.pingInterval(20, java.util.concurrent.TimeUnit.SECONDS)`
+      ].join('\n')
+  )
 }
 
 function ruleFor(path) {
