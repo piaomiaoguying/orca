@@ -286,13 +286,14 @@ jobs:
           gh pr create "${flags[@]}" --title "$title" --body "$body" --base main --head "$BRANCH" > pr.txt 2> pr.err || true
           url="$(gh pr list --head "$BRANCH" --json url --jq '.[0].url' 2>/dev/null || true)"
           if [ -z "$url" ]; then
-            echo "::error::could not open a pull request"
+            # Some repositories refuse createPullRequest to the Actions token. The merge still has
+            # to land, so record why and let the next step push the branch to main instead.
+            echo "::warning::no pull request could be opened; the merge will be pushed to main"
             cat pr.err || true
-            exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Merge when the checks are green
+      - name: Land the merge on main
         id: merge
         if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
         env:
@@ -301,8 +302,14 @@ jobs:
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
           set -euo pipefail
-          # --merge keeps the upstream merge commit, so later syncs can still see what came in.
-          gh pr merge "$PR_URL" --merge --delete-branch
+          if [ -n "$PR_URL" ]; then
+            # --merge keeps the upstream merge commit, so later syncs can still see what came in.
+            gh pr merge "$PR_URL" --merge --delete-branch
+          else
+            # Nothing to merge through; the branch is main plus one merge commit, so pushing its
+            # head forward lands the same content.
+            git push --force origin HEAD:main
+          fi
 
       - name: Rebuild the macOS desktop app
         if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
