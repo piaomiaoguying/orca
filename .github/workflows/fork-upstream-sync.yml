@@ -111,10 +111,15 @@ jobs:
           BRANCH: ${{ steps.branch.outputs.name }}
         run: |
           set -euo pipefail
+          # The fork runs its own CI; upstream's workflows need stablyai's secrets and never run
+          # here. Restoring main's copies also keeps the push free of workflow changes, which
+          # GITHUB_TOKEN cannot push without the `workflows` scope.
+          rm -rf .github/workflows
+          git checkout origin/main -- .github/workflows
           git add -A
           git commit -q \
             -m "Merge upstream stablyai/orca main ($(git rev-parse --short=12 upstream/main)) into fork main" \
-            -m "Automated by Fork Upstream Sync; conflicts resolved by rule. See the pull request for the list."
+            -m "Automated by Fork Upstream Sync; conflicts resolved by rule. .github/workflows stays the fork's own. See the pull request for the list."
           git push -q --force origin "$BRANCH" || {
             # GitHub answers a push that touches .github/workflows with a scope check that can
             # time out server-side; a second attempt gets through.
