@@ -188,12 +188,15 @@ export async function proveIdentity(session: Session, runtime: Runtime): Promise
   }
   check(isExpected, `the launchd daemon runs on ${runtime}`)
   check(getLastMacDaemonForkReason() === null, 'the launch did not fall back to a fork')
-  check(launchdService(pid).startsWith('com.stablyai.orca.terminal.'), 'launchd owns the daemon')
+  check(
+    launchdService(pid).startsWith('com.piaomiaoguying.orca.local.terminal.'),
+    'launchd owns the daemon'
+  )
   const daemon = codeIdentity(pid)
   const app = codeIdentity(process.pid)
   check(
-    daemon.identifier === 'com.stablyai.orca',
-    'the live process is signed as com.stablyai.orca'
+    daemon.identifier === 'com.piaomiaoguying.orca.local',
+    'the live process is signed as com.piaomiaoguying.orca.local'
   )
   check(
     app.requirement && daemon.requirement === app.requirement,

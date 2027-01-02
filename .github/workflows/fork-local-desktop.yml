@@ -101,7 +101,7 @@ jobs:
           {
             printf 'Fork build of the Orca macOS desktop app (arm64, ad-hoc signed, no Developer ID).\n\n'
             printf -- '- Version: %s (commit %s)\n' "$VERSION" "$COMMIT"
-            printf -- '- Package: com.stablyai.orca — same app identity and data as the official Orca.\n'
+            printf -- '- Package: com.piaomiaoguying.orca.local — its own macOS identity, so privacy grants stay separate from the official Orca. Workspace data is still shared.\n'
             printf -- '- First launch: right-click the app → Open (ad-hoc signature).\n\n'
             printf '### Verify your download\n\n- Size: `%s` bytes\n- SHA-256: `%s`\n' "$BYTES" "$SHA256"
           } > "$notes"
