@@ -14,6 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -315,6 +316,16 @@ jobs:
             # head forward lands the same content.
             git push --force origin HEAD:main
           fi
+
+      - name: Rebuild the Android APK
+        # A GITHUB_TOKEN push to main fires no workflow events, so the merge that just landed
+        # would otherwise leave the APK a sync behind. Dispatching it here closes that loop.
+        if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run fork-local-apk.yml --ref main
 
   notify:
     name: Report the sync result
