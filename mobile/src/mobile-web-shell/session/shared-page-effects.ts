@@ -41,6 +41,11 @@ export function createSharedPageEffects({ hostId, session }: Screen): SharedPage
   return {
     run: async (effect, { flow, send }) => {
       if (effect.kind === 'open-cache') {
+        // The host surface draws from the app's own copy: inside the computer's shared
+        // bundle the artifacts tab faults its bundle and reloads to the host list.
+        if (session().routePathname.startsWith('/h/')) {
+          return false
+        }
         using = await sharedAppPageFor(hostId, () => {
           const { gates, routePathname: pathname, wide } = session()
           return { gates, screen: { pathname, wide } }
