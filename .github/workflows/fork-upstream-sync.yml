@@ -376,5 +376,13 @@ jobs:
               })
             );
           ' "$text")"
-          curl -sf -X POST "https://oapi.dingtalk.com/robot/send?access_token=$TOKEN" \
-            -H 'Content-Type: application/json' --data "$payload" > /dev/null
+          response="$(curl -s -X POST "https://oapi.dingtalk.com/robot/send?access_token=$TOKEN" \
+            -H 'Content-Type: application/json' --data "$payload")"
+          # DingTalk answers 200 even when it rejects the message, so read the body.
+          case "$response" in
+            *'"errcode":0'*) echo "Notified." ;;
+            *)
+              echo "::error::DingTalk rejected the message: $response"
+              exit 1
+              ;;
+          esac
