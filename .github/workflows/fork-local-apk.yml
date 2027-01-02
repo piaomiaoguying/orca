@@ -132,7 +132,9 @@ jobs:
           APK_TAG: ${{ steps.apk.outputs.tag }}
           APK_VERSION: ${{ steps.apk.outputs.version }}
           APK_VERSION_CODE: ${{ steps.apk.outputs.version_code }}
-          LATEST_TAG: local-latest
+          # GitHub orders the release list by tag name, and zz- sorts above local-v*, which keeps
+          # the rolling release on the first page instead of sinking as versioned builds pile up.
+          LATEST_TAG: zz-latest
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/orca-local-release-notes.md"
