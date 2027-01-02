@@ -152,6 +152,10 @@ export function NativeChatVisualFrame({
         )
         return
       }
+      // This frame opens links only; a row's filesystem path belongs to the phone's frame.
+      if (message.kind !== 'open-link') {
+        return
+      }
       // Require recent input in this focused frame; this blocks load-time opens but cannot prove the gesture named this link.
       // When isolated, restrict opens to static <a href> URLs from the pre-inlining HTML to prevent forged dynamic URLs
       // (static-anchor selection still requires a user gesture and opens a visible system browser tab).
