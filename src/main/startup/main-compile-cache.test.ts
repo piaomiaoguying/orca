@@ -8,7 +8,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   MAIN_COMPILE_CACHE_DIRNAME,
@@ -53,7 +53,8 @@ describe('pruneStaleMacMainCompileCaches', () => {
     const homeDir = join(root, 'home')
     const cacheRoot = resolveMacMainCompileCacheRoot(homeDir)
     const outsideDir = join(root, 'outside-keep')
-    const siblingAppDir = join(homeDir, 'Library', 'Caches', 'com.stablyai.orca', 'ShipIt')
+    // Derived from the production cache root so a bundle-ID change cannot strand this fixture.
+    const siblingAppDir = join(dirname(cacheRoot), 'ShipIt')
     mkdirSync(join(cacheRoot, '1.4.287'), { recursive: true })
     mkdirSync(join(cacheRoot, '1.4.288'), { recursive: true })
     mkdirSync(join(cacheRoot, '1.4.289'), { recursive: true })
@@ -102,7 +103,7 @@ describe('pruneStaleMacMainCompileCaches', () => {
     // Refuses to follow a symlinked cache root pointing outside Orca's cache folder.
     if (process.platform !== 'win32') {
       const symlinkHome = join(root, 'symlink-home')
-      const symlinkAppDir = join(symlinkHome, 'Library', 'Caches', 'com.stablyai.orca')
+      const symlinkAppDir = dirname(resolveMacMainCompileCacheRoot(symlinkHome))
       mkdirSync(symlinkAppDir, { recursive: true })
       symlinkSync(outsideDir, join(symlinkAppDir, MAIN_COMPILE_CACHE_DIRNAME))
       await pruneStaleMacMainCompileCaches({

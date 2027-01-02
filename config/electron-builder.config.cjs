@@ -17,6 +17,11 @@ const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions
 } = require('./scripts/desktop-distribution/macos/macos-folder-usage-descriptions.cjs')
+// The packaged bundle ID and the runtime contract must never drift: launchd's
+// AssociatedBundleIdentifiers and TCC both key on it.
+const {
+  appId: CONTRACT_APP_ID
+} = require('../src/shared/remote-runtime/orcad-distribution/local-build-compatibility-contract.json')
 const {
   giveMacExecutableUniqueUuid
 } = require('./scripts/desktop-distribution/macos/macos-executable-uuid.cjs')
@@ -204,7 +209,9 @@ const extraMetadata = buildElectronBuilderExtraMetadata({
 })
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
-const appId = 'com.stablyai.orca'
+// A distinct bundle ID is what makes macOS treat this build as its own app: TCC
+// privacy grants, LaunchServices `open -b`, and the orca:// scheme all key on it.
+const appId = CONTRACT_APP_ID
 // Freshness checks need immutable build identity, not skill bytes or runtime network access.
 const skillFreshnessResources = {
   from: 'resources/skills',
