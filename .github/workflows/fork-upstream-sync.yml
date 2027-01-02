@@ -253,7 +253,10 @@ jobs:
       - name: Open the pull request
         id: pr
         env:
-          GH_TOKEN: ${{ github.token }}
+          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
+          # request, which the repository's own Actions token is refused. Without it the merge
+          # still lands by pushing the branch to main.
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ needs.sync.outputs.branch }}
           SHORT: ${{ needs.sync.outputs.upstream-short }}
@@ -298,7 +301,10 @@ jobs:
         id: merge
         if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
         env:
-          GH_TOKEN: ${{ github.token }}
+          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
+          # request, which the repository's own Actions token is refused. Without it the merge
+          # still lands by pushing the branch to main.
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: |
@@ -318,7 +324,10 @@ jobs:
         # workflow, a busy mac pool) is a warning rather than a failed run.
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ github.token }}
+          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
+          # request, which the repository's own Actions token is refused. Without it the merge
+          # still lands by pushing the branch to main.
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh workflow run fork-local-desktop.yml --ref main
 
