@@ -1,6 +1,7 @@
-// A bot's produced files as one list, for its Artifacts view: each chat's scratch output, files saved in
-// the bot's home, item file links and published artifacts. Every source is read best-effort, so one
-// missing folder or an unsigned-in cloud never blanks the rest; `unreadable` names what failed.
+// A bot's produced files as one list, for its Artifacts view: each chat's scratch output and the files
+// its completed edit calls wrote, files saved in the bot's home, item file links and published
+// artifacts. Every source is read best-effort, so one missing folder or an unsigned-in cloud never
+// blanks the rest; `unreadable` names what failed.
 import type { Dirent } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
@@ -17,6 +18,7 @@ import { nativeChatScratchFolderFor } from '../../../../native-chat/conversation
 import { botHomeFolder } from '../../../../bots/workspaces/bot-home'
 import { namedOrCallerBot } from './access/caller-bot'
 import { readBotChats } from './chats/chat-list'
+import { readChatJournalWrittenFiles } from './chat-journal-files'
 import { defineMethod } from '../../core'
 
 // The bot's own files, not its work product: skipped everywhere in the home scan.
@@ -133,11 +135,16 @@ export const BOT_ARTIFACTS_METHODS = [
         }
       }
 
-      // 1. Each chat's scratch output — the files the chat itself produced.
+      // 1. Each chat's produced files: its scratch output, plus every file its completed edit
+      // calls wrote anywhere on disk, as its journal records them.
       try {
         const chats = await readBotChats(runtime, bot, null, true, 'sessions')
         const wanted = params.chatId?.replace(/^chat:/, '')
         const stateDir = getProfileUserDataPath()
+        const titles = new Map(chats.map((chat) => [chat.id, chat.title]))
+        // One file belongs to the list once, whoever wrote it and wherever it landed.
+        const listed = new Set<string>()
+        const scannedIds: string[] = []
         let scanned = 0
         for (const chat of chats) {
           if (scanned >= MAX_CHATS_SCANNED) {
@@ -147,8 +154,10 @@ export const BOT_ARTIFACTS_METHODS = [
             continue
           }
           scanned += 1
+          scannedIds.push(chat.id)
           const folder = nativeChatScratchFolderFor(stateDir, chat.id)
           for (const file of await listFolderFiles(folder)) {
+            listed.add(file.abs)
             push({
               id: `chat:${chat.id}:${file.abs}`,
               name: file.name,
@@ -159,6 +168,30 @@ export const BOT_ARTIFACTS_METHODS = [
               label: chat.title,
               sizeBytes: file.size,
               mtimeMs: file.mtime,
+              shareUrl: null
+            })
+          }
+        }
+        for (const [chatId, paths] of await readChatJournalWrittenFiles(runtime, scannedIds)) {
+          for (const abs of paths.slice(0, MAX_FILES_PER_SOURCE)) {
+            if (listed.has(abs)) {
+              continue
+            }
+            listed.add(abs)
+            const s = await statOrNull(abs)
+            if (!s) {
+              continue
+            }
+            push({
+              id: `chat:${chatId}:${abs}`,
+              name: basename(abs),
+              source: 'chat',
+              kind: botArtifactKindOf(abs),
+              path: abs,
+              ref: chatId,
+              label: titles.get(chatId) ?? null,
+              sizeBytes: s.size,
+              mtimeMs: s.mtime,
               shareUrl: null
             })
           }
