@@ -190,6 +190,7 @@ export function NativeChatInlineVisual({
             heightMemoryKey={visualKey}
             onRetired={() => setRetired(true)}
             onReaderGesture={forwardGesture ?? undefined}
+            onOpenPath={(path) => openNativeChatVisualFile(owner, path)}
           />
         </>
       ) : (

@@ -41,6 +41,11 @@ enum MobileWebShellChatVisualFrame {
     var host = window.parent
     var frame = null
     window.addEventListener('message', function (event) {
+      // The visual is this document's child, so what it asks for has to be carried back up to the page.
+      if (frame && event.source === frame.contentWindow) {
+        host.postMessage(event.data, '*')
+        return
+      }
       if (event.source !== host) return
       if (frame) {
         if (frame.contentWindow) frame.contentWindow.postMessage(event.data, '*')

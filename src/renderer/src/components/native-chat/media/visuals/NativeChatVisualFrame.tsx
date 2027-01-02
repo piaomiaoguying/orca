@@ -48,7 +48,8 @@ export function NativeChatVisualFrame({
   themeScope,
   heightMemoryKey,
   onRetired,
-  onReaderGesture
+  onReaderGesture,
+  onOpenPath
 }: {
   document: NativeChatVisualDocument
   title: string
@@ -59,6 +60,8 @@ export function NativeChatVisualFrame({
   onRetired: () => void
   /** Uncancelled input; the transcript owner checks whether the conversation moved. */
   onReaderGesture?: (gesture: ReaderGesture) => void
+  /** A row's filesystem path; the chat's owner opens it, where a link cannot reach. */
+  onOpenPath?: (path: string) => void
 }): React.JSX.Element {
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const theme = useNativeChatVisualTheme(themeScope)
@@ -67,14 +70,16 @@ export function NativeChatVisualFrame({
   // The latest theme for the next document build and the load-time post, without rebuilding on it.
   const themeRef = useRef(theme)
   const onReaderGestureRef = useRef(onReaderGesture)
+  const onOpenPathRef = useRef(onOpenPath)
   const revisionRef = useRef(visual.revision)
   const heightMemoryKeyRef = useRef(heightMemoryKey)
   useLayoutEffect(() => {
     themeRef.current = theme
     onReaderGestureRef.current = onReaderGesture
+    onOpenPathRef.current = onOpenPath
     revisionRef.current = visual.revision
     heightMemoryKeyRef.current = heightMemoryKey
-  }, [heightMemoryKey, onReaderGesture, theme, visual.revision])
+  }, [heightMemoryKey, onOpenPath, onReaderGesture, theme, visual.revision])
   const loadsRef = useRef(0)
   // The latest later load still awaiting an answer, and the timer that retires the frame.
   const unansweredRef = useRef<{ id: number; timer: ReturnType<typeof setTimeout> } | null>(null)
@@ -169,7 +174,10 @@ export function NativeChatVisualFrame({
         )
         return
       }
-      // This frame opens links only; a row's filesystem path belongs to the phone's frame.
+      if (message.kind === 'open-path') {
+        onOpenPathRef.current?.(message.path)
+        return
+      }
       if (message.kind !== 'open-link') {
         return
       }

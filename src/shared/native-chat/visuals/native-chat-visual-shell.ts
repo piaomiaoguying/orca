@@ -118,6 +118,8 @@ document.addEventListener('click', function (event) {
     var markedPath = marked.getAttribute('data-path') || ''
     if (markedPath && event.isTrusted) {
       event.preventDefault()
+      // The host opens the row, so its own handler must not copy the path as well.
+      event.stopPropagation()
       send({ type: C.path, path: markedPath })
     }
     return
