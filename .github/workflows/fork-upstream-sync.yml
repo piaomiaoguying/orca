@@ -1,0 +1,355 @@
+name: Fork Upstream Sync
+
+# Merge upstream stablyai/orca main into the fork once a day, then rebuild what the fork ships.
+#
+# Why main and not a release tag: upstream's desktop tags (v1.4.x) hang off *-release-prep side
+# branches — v1.4.329 sits 2330 commits behind main — while its Android tags do land on main but
+# lag it. main is the only ref carrying everything this fork builds its APK and DMG from.
+#
+# The run is silent when there is nothing to merge: it stops before doing any work unless
+# upstream/main is not yet an ancestor of the fork's main.
+on:
+  schedule:
+    - cron: '30 2 * * *' # 10:30 Asia/Shanghai
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fork-upstream-sync
+  cancel-in-progress: false
+
+env:
+  RESOLVE_SCRIPT: config/scripts/fork/upstream-sync/resolve-merge-conflicts.mjs
+
+jobs:
+  sync:
+    name: Merge upstream and resolve known conflicts
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    outputs:
+      needs-sync: ${{ steps.gate.outputs.needs_sync }}
+      branch: ${{ steps.branch.outputs.name }}
+      upstream-sha: ${{ steps.gate.outputs.upstream_sha }}
+      upstream-short: ${{ steps.gate.outputs.upstream_short }}
+      behind-count: ${{ steps.gate.outputs.behind_count }}
+      unresolved: ${{ steps.resolve.outputs.unresolved }}
+      report: ${{ steps.resolve.outputs.report }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Fetch upstream main
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/stablyai/orca
+          git fetch --no-tags upstream main
+
+      - name: Decide whether anything is new
+        id: gate
+        run: |
+          set -euo pipefail
+          sha="$(git rev-parse upstream/main)"
+          {
+            echo "upstream_sha=$sha"
+            echo "upstream_short=$(git rev-parse --short=12 "$sha")"
+            echo "behind_count=$(git rev-list --count "HEAD..$sha")"
+          } >> "$GITHUB_OUTPUT"
+          if git merge-base --is-ancestor "$sha" HEAD; then
+            echo "needs_sync=false" >> "$GITHUB_OUTPUT"
+            echo "upstream/main is already merged; nothing to do."
+          else
+            echo "needs_sync=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create the sync branch and merge
+        if: steps.gate.outputs.needs_sync == 'true'
+        id: branch
+        run: |
+          set -euo pipefail
+          name="sync/upstream-$(git rev-parse --short=12 upstream/main)"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          git config user.name "orca-sync"
+          git config user.email "orca-sync@users.noreply.github.com"
+          git checkout -b "$name"
+          # A conflicted merge is expected; the next step resolves what has a rule.
+          git merge --no-commit --no-ff upstream/main || true
+
+      - name: Resolve conflicts by rule
+        if: steps.gate.outputs.needs_sync == 'true'
+        id: resolve
+        run: |
+          set -euo pipefail
+          node "$RESOLVE_SCRIPT" > resolve-report.json || true
+          unresolved="$(node -e "process.stdout.write(String(JSON.parse(require('fs').readFileSync('resolve-report.json','utf8')).unresolved.length)")"
+          echo "unresolved=$unresolved" >> "$GITHUB_OUTPUT"
+          report="$(node -e '
+            const r = JSON.parse(require("fs").readFileSync("resolve-report.json", "utf8"));
+            process.stdout.write(
+              [
+                ...r.resolved.map((x) => `- \`${x.path}\` → 取 upstream（${x.why}）`),
+                ...r.deleted.map((x) => `- \`${x.path}\` → 保持删除（${x.why}）`),
+                ...r.unresolved.map((x) => `- \`${x.path}\` → ⚠️ 待人工（${x.why}）`)
+              ].join("\n")
+            );
+          ')"
+          {
+            echo "report<<__ORCA_SYNC_REPORT__"
+            printf '%s\n' "$report"
+            echo "__ORCA_SYNC_REPORT__"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push the sync branch
+        if: steps.gate.outputs.needs_sync == 'true'
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          set -euo pipefail
+          git add -A
+          git commit -q \
+            -m "Merge upstream stablyai/orca main ($(git rev-parse --short=12 upstream/main)) into fork main" \
+            -m "Automated by Fork Upstream Sync; conflicts resolved by rule. See the pull request for the list."
+          git push -q --force origin "$BRANCH"
+
+      - name: Summarize
+        if: steps.gate.outputs.needs_sync == 'true'
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+          SHORT: ${{ steps.gate.outputs.upstream_short }}
+          BEHIND: ${{ steps.gate.outputs.behind_count }}
+          UNRESOLVED: ${{ steps.resolve.outputs.unresolved }}
+          REPORT: ${{ steps.resolve.outputs.report }}
+        run: |
+          {
+            echo "## Fork Upstream Sync"
+            echo
+            echo "- upstream/main \`$SHORT\`, $BEHIND commits behind"
+            echo "- sync branch \`$BRANCH\`"
+            echo "- conflicts needing a human: $UNRESOLVED"
+            echo
+            printf '%s\n' "$REPORT"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Typecheck and unit tests on the merged tree
+    needs: sync
+    if: needs.sync.outputs.needs-sync == 'true' && needs.sync.outputs.unresolved == '0'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    env:
+      ORCA_MOBILE_TYPECHECK_COMPILER: bun
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout the sync branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.branch }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - name: Complete checkout during dependency setup
+        id: full-source
+        background: true
+        working-directory: .
+        run: bash .github/actions/install-node-dependencies/complete-checkout.sh
+
+      - name: Install root dependencies
+        uses: ./.github/actions/install-node-dependencies
+        with:
+          cache-pnpm-store: 'false'
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile
+
+      - wait: full-source
+
+      - name: Typecheck mobile sources
+        run: node ../config/scripts/typecheck/project-execution/run-typecheck-projects-in-parallel.mjs --compiler=bun --bun-threads=2 --project=mobile/tsconfig.json
+
+      - name: Typecheck mobile tests (ratchet)
+        run: node scripts/check-tests-typecheck-ratchet.mjs
+
+      - name: Find installed Bun
+        id: installed-bun
+        shell: bash
+        working-directory: .
+        run: |
+          set -euo pipefail
+          bun="$GITHUB_WORKSPACE/node_modules/.bin/bun"
+          if [ -x "$bun" ] && [ "$("$bun" --version)" = "$(cat config/.bun-version)" ]; then
+            echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
+            echo 'found=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Bun for tests
+        if: steps.installed-bun.outputs.found != 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: config/.bun-version
+          no-cache: true
+
+      - name: Run mobile unit tests
+        env:
+          ORCA_BACKGROUND_LAUNCH: '1'
+        run: node ../config/scripts/mobile-web/check-entry/run-mobile-ci-tests.mjs
+
+      - name: Typecheck the desktop (node)
+        working-directory: .
+        run: pnpm tc:node
+
+      - name: Typecheck the desktop (web)
+        working-directory: .
+        run: pnpm tc:web
+
+  publish:
+    name: Merge to main and rebuild what the fork ships
+    needs: [sync, checks]
+    if: always() && needs.sync.outputs.needs-sync == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    outputs:
+      pr-url: ${{ steps.pr.outputs.url }}
+      merged: ${{ steps.merge.outcome }}
+    steps:
+      - name: Checkout the sync branch
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.branch }}
+          fetch-depth: 1
+
+      - name: Open the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ needs.sync.outputs.branch }}
+          SHORT: ${{ needs.sync.outputs.upstream-short }}
+          BEHIND: ${{ needs.sync.outputs.behind-count }}
+          CHECKS: ${{ needs.checks.result }}
+          UNRESOLVED: ${{ needs.sync.outputs.unresolved }}
+          REPORT: ${{ needs.sync.outputs.report }}
+        run: |
+          set -euo pipefail
+          green=true
+          if [ "$CHECKS" != "success" ] || [ "$UNRESOLVED" != "0" ]; then green=false; fi
+          if [ "$green" = true ]; then
+            title="Sync upstream main ($SHORT) into fork main"
+            body="自动把 upstream/main（\`$SHORT\`，$BEHIND 个提交）同步进 fork main，检查全绿后自动合入。
+
+          ### 冲突按规则自动处理
+
+          $REPORT"
+          else
+            title="Sync upstream main ($SHORT) into fork main — needs a human"
+            body="自动把 upstream/main（\`$SHORT\`，$BEHIND 个提交）同步进 fork main，**需要人工处理**。
+
+          检查结果：\`$CHECKS\`；待人工处理冲突：$UNRESOLVED 个。
+
+          ### 冲突处理情况
+
+          $REPORT"
+          fi
+          flags=()
+          if [ "$green" != true ]; then flags+=(--draft); fi
+          gh pr create "${flags[@]}" --title "$title" --body "$body" --base main --head "$BRANCH" > pr.txt 2> pr.err || true
+          url="$(gh pr list --head "$BRANCH" --json url --jq '.[0].url' 2>/dev/null || true)"
+          if [ -z "$url" ]; then
+            echo "::error::could not open a pull request"
+            cat pr.err || true
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Merge when the checks are green
+        id: merge
+        if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_URL: ${{ steps.pr.outputs.url }}
+        run: |
+          set -euo pipefail
+          # --merge keeps the upstream merge commit, so later syncs can still see what came in.
+          gh pr merge "$PR_URL" --merge --delete-branch
+
+      - name: Rebuild the macOS desktop app
+        if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run fork-local-desktop.yml --ref main
+
+  notify:
+    name: Report the sync result
+    needs: [sync, checks, publish]
+    if: always() && needs.sync.outputs.needs-sync == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    steps:
+      - name: Send the DingTalk message
+        env:
+          TOKEN: ${{ secrets.DINGTALK_TOKEN }}
+          SHORT: ${{ needs.sync.outputs.upstream-short }}
+          BEHIND: ${{ needs.sync.outputs.behind-count }}
+          BRANCH: ${{ needs.sync.outputs.branch }}
+          UNRESOLVED: ${{ needs.sync.outputs.unresolved }}
+          REPORT: ${{ needs.sync.outputs.report }}
+          CHECKS: ${{ needs.checks.result }}
+          MERGED: ${{ needs.publish.outputs.merged }}
+          PR_URL: ${{ needs.publish.outputs.pr-url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then
+            echo "DINGTALK_TOKEN is not set; skipping the notification."
+            exit 0
+          fi
+          if [ "$MERGED" = "success" ]; then
+            status="已自动合入 main"
+          elif [ "$UNRESOLVED" != "0" ] || [ "$CHECKS" != "success" ]; then
+            status="需要你处理"
+          else
+            status="已同步，未合入"
+          fi
+          # The robot rejects a message without one of its keywords; 任务巡检 is the one the other
+          # patrol tasks on this machine already send to the same group.
+          text="### Orca 上游同步 · $status
+
+          - upstream/main：\`$SHORT\`（落后 $BEHIND 个提交）
+          - 同步分支：\`$BRANCH\`
+          - 检查：\`$CHECKS\`
+          - 待人工处理冲突：$UNRESOLVED
+
+          $REPORT
+
+          [Pull Request]($PR_URL) · [这次运行]($RUN_URL)
+
+          — 任务巡检"
+          payload="$(node -e '
+            process.stdout.write(
+              JSON.stringify({
+                msgtype: "markdown",
+                markdown: { title: "Orca 上游同步 · 任务巡检", text: process.argv[1] }
+              })
+            );
+          ' "$text")"
+          curl -sf -X POST "https://oapi.dingtalk.com/robot/send?access_token=$TOKEN" \
+            -H 'Content-Type: application/json' --data "$payload" > /dev/null

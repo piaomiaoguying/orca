@@ -46,6 +46,14 @@
 - **使用**：首次打开需在新 App 里重新扫码配对电脑。提醒需要 Orca Local 与已配对电脑保持连接（App 在前台，或后台前台服务存活时）；若小米/HyperOS 等系统仍杀进程，请在系统设置里对它放开自启动/省电限制。
 - **本 fork 按 `main` 分支发布**：改动推送到本 fork 的 `main` 即由 [Fork Local APK](.github/workflows/fork-local-apk.yml) 在 GitHub Actions 上自动构建并发布 APK，不需要本机装 Android SDK；同一分支上的 [Fork Mobile Checks](.github/workflows/fork-mobile-checks.yml) 同时跑移动端类型检查与单元测试。
 
+### 怎么跟上游同步
+
+- **基准是上游 `main`，每天 10:30 一次**：[Fork Upstream Sync](.github/workflows/fork-upstream-sync.yml) 把 `stablyai/orca` 的 `main` 合进本 fork。上游桌面版的 release tag 打在 `*-release-prep` 侧支上，安卓 tag 又滞后于 `main`，只有 `main` 同时带着两端的全部源码。
+- **没有新东西就不出声**：`upstream/main` 已经是本 fork `main` 的祖先时直接退出，不建分支、不发通知。
+- **冲突按规则自动解**：ratchet 基线取上游、`mobile/app.json` 保留本 fork 的应用身份与版本号、Home 的 Usage 标签页保持移除。规则表在 [resolve-merge-conflicts.mjs](config/scripts/fork/upstream-sync/resolve-merge-conflicts.mjs)；规则覆盖不到的冲突留成 draft PR。
+- **全绿才合入**：移动端类型检查与单元测试、桌面端类型检查都过了才合入 `main`，并自动重建 macOS 应用；APK 由 `main` 上已有的构建流程接着发。
+- **提醒**：每次同步的结果发到钉钉巡检群，与其他巡检任务共用同一个机器人（仓库密钥 `DINGTALK_TOKEN`）。需要人工处理时，本机的 Orca 自动化「上游同步看门狗」每天 14:00 检查一次，并把这件事推到你手机。
+
 上游项目的完整功能与文档见下方原文（[orca.dev](https://orca.dev)）。
 
 ## Features
