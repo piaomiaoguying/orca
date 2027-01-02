@@ -299,6 +299,14 @@ export function MobileSessionBotItemsHost({
     (server ? server.name : controllerHostName) || t('bots.items.thisComputer', 'The computer')
   const hostKey = hostId ? hostBotsKey(hostId, executionHost) : ''
   // Drawn by the page, inside this session's dictation and Connect trips; memoized so unrelated session renders do not republish.
+  useEffect(() => {
+    connectionLogStore.append(hostId, {
+      id: `diag-items-host-mount-${Date.now()}`,
+      ts: Date.now(),
+      level: 'info',
+      message: 'diag: bot items host mounted'
+    })
+  }, [hostId])
   const page = useMemo<BotItemsPageHost | null>(() => {
     if (!routeBot || !itemsOnPhone || !hostId) {
       connectionLogStore.append(hostId ?? 'no-host', {
