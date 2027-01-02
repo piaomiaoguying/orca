@@ -1,4 +1,5 @@
 import type { MobileSessionBotScope } from './mobile-session-bot-scope'
+import { connectionLogStore } from '../diagnostics/connection/persisted-connection-log-store'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useHostUpdateToast } from '../host-update-notice/HostUpdateNotice'
 import {
@@ -97,8 +98,23 @@ export function useMobileSessionBot(
   // Where the docked Items page shows; a pushed one carries its own. Closed, the next opens on the list.
   const [botPanel, setBotPanel] = useState<BotPanelOpen>(ITEMS_LIST)
   if (dockedPanel !== 'items' && botPanel !== ITEMS_LIST) {
+    connectionLogStore.append(hostId, {
+      id: `diag-reset-${Date.now()}`,
+      ts: Date.now(),
+      level: 'info',
+      message: 'diag: bot panel closed back to the list',
+      detail: `dockedPanel=${String(dockedPanel)}`
+    })
     setBotPanel(ITEMS_LIST)
   }
+  useEffect(() => {
+    connectionLogStore.append(hostId, {
+      id: `diag-mount-${Date.now()}`,
+      ts: Date.now(),
+      level: 'info',
+      message: 'diag: session bot route mounted'
+    })
+  }, [hostId])
   const refreshRouteBot = routeBot?.refresh
   // Every way in (the sidebar row, the bar's Items button, a chat's card or chip, a push) pushes the page,
   // or docks it beside the session where the screen is wide enough, as Files and Source control do.

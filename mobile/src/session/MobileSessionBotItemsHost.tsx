@@ -1,6 +1,7 @@
 import { appendReturnedDraftText } from '../../../src/shared/native-chat/input/drafts/returned-draft-text'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import type { BotChatTarget } from '../bots/items/item-chat-target'
+import { connectionLogStore } from '../diagnostics/connection/persisted-connection-log-store'
 import { openBotChatTab } from './bot-chat-tab-open'
 import { setMobileNativeChatDraftText } from './native-chat/composer/drafts/mobile-native-chat-draft-store'
 import { mobileNativeChatScopeKey } from './native-chat/conversation/mobile-native-chat-scope-key'
@@ -300,6 +301,13 @@ export function MobileSessionBotItemsHost({
   // Drawn by the page, inside this session's dictation and Connect trips; memoized so unrelated session renders do not republish.
   const page = useMemo<BotItemsPageHost | null>(() => {
     if (!routeBot || !itemsOnPhone || !hostId) {
+      connectionLogStore.append(hostId ?? 'no-host', {
+        id: `diag-page-null-${Date.now()}`,
+        ts: Date.now(),
+        level: 'info',
+        message: 'diag: bot items page guard returned null',
+        detail: `routeBot=${routeBot !== null} itemsOnPhone=${itemsOnPhone} hostId=${String(hostId)}`
+      })
       return null
     }
     return ({ open, close, docked, shown }) => {
