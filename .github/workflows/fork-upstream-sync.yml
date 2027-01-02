@@ -14,7 +14,6 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: write
   contents: write
   pull-requests: write
 
@@ -253,9 +252,7 @@ jobs:
       - name: Open the pull request
         id: pr
         env:
-          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
-          # request, which the repository's own Actions token is refused. Without it the merge
-          # still lands by pushing the branch to main.
+          # Optional PAT: opens the pull request the repository's Actions token is refused to create.
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           BRANCH: ${{ needs.sync.outputs.branch }}
@@ -301,9 +298,7 @@ jobs:
         id: merge
         if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
         env:
-          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
-          # request, which the repository's own Actions token is refused. Without it the merge
-          # still lands by pushing the branch to main.
+          # Optional PAT: opens the pull request the repository's Actions token is refused to create.
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
           GH_REPO: ${{ github.repository }}
           PR_URL: ${{ steps.pr.outputs.url }}
@@ -317,19 +312,6 @@ jobs:
             # head forward lands the same content.
             git push --force origin HEAD:main
           fi
-
-      - name: Rebuild the macOS desktop app
-        if: needs.checks.result == 'success' && needs.sync.outputs.unresolved == '0'
-        # The sync has already landed on main by here, so a rebuild GitHub refuses (a switched-off
-        # workflow, a busy mac pool) is a warning rather than a failed run.
-        continue-on-error: true
-        env:
-          # SYNC_TOKEN is optional: a personal access token lets the run open and merge a pull
-          # request, which the repository's own Actions token is refused. Without it the merge
-          # still lands by pushing the branch to main.
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh workflow run fork-local-desktop.yml --ref main
 
   notify:
     name: Report the sync result

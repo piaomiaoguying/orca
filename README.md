@@ -51,7 +51,8 @@
 - **基准是上游 `main`，每天 10:30 一次**：[Fork Upstream Sync](.github/workflows/fork-upstream-sync.yml) 把 `stablyai/orca` 的 `main` 合进本 fork。上游桌面版的 release tag 打在 `*-release-prep` 侧支上，安卓 tag 又滞后于 `main`，只有 `main` 同时带着两端的全部源码。
 - **没有新东西就不出声**：`upstream/main` 已经是本 fork `main` 的祖先时直接退出，不建分支、不发通知。
 - **冲突按规则自动解**：ratchet 基线取上游、`mobile/app.json` 保留本 fork 的应用身份与版本号、Home 的 Usage 标签页保持移除。规则表在 [resolve-merge-conflicts.mjs](config/scripts/fork/upstream-sync/resolve-merge-conflicts.mjs)；规则覆盖不到的冲突留成 draft PR。
-- **全绿才合入**：移动端类型检查与单元测试、桌面端类型检查都过了才合入 `main`，并自动重建 macOS 应用；APK 由 `main` 上已有的构建流程接着发。
+- **全绿才合入**：移动端类型检查与单元测试、桌面端类型检查都过了才合入 `main`；APK 由 `main` 上已有的构建流程接着发。
+- **macOS 应用不自动打包**：GitHub 的 macOS arm64 runner 抢不到机器（14 次运行 0 次成功），桌面客户端改在本机打包，什么时候打由你决定——同步只会告诉你代码合了没有。打包命令：`CSC_NAME='-' NODE_OPTIONS=--max-old-space-size=4096 pnpm build:mac -- dmg --arm64 --publish never`，产物在 `dist/`。
 - **提醒**：每次同步的结果发到钉钉巡检群，与其他巡检任务共用同一个机器人（仓库密钥 `DINGTALK_TOKEN`）。需要人工处理时，本机的 Orca 自动化「上游同步看门狗」每天 14:00 检查一次，并把这件事推到你手机。
 
 上游项目的完整功能与文档见下方原文（[orca.dev](https://orca.dev)）。
