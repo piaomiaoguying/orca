@@ -3,6 +3,8 @@ import { useRouter, useNavigationContainerRef } from 'expo-router'
 import { askHomeTab } from '../../navigation/home-tab-request'
 import { HOST_GROUP_ROUTE, hostStackHostRoute } from '../../navigation/host-stack-navigation'
 import { useOpenHostStackRoute } from '../../navigation/use-open-host-stack-route'
+import { connectionLogStore } from '../../diagnostics/connection/persisted-connection-log-store'
+import { NATIVE_APP_LOG_ID } from '../../diagnostics/native-render-log'
 import {
   notificationCredentialRecoveryRoute,
   type NotificationNavigationTarget
@@ -16,6 +18,23 @@ const homeTabOf = (target: NotificationNavigationTarget): string =>
 // A state that has not rehydrated names no focused route; the last entry is the one shown.
 const aboveHome = (state: HostStackNavigationState | undefined): number =>
   state === undefined ? 0 : Math.max(0, state.index ?? state.routes.length - 1)
+
+// A tap's stack, recorded where the app's own log shows it: a Back that lands wrong has to be read
+// against the stack the tap left behind.
+let tapTraces = 0
+function traceTap(stage: string, state: HostStackNavigationState | undefined): void {
+  const ts = Date.now()
+  connectionLogStore.append(NATIVE_APP_LOG_ID, {
+    id: `notification-tap-${ts}-${++tapTraces}`,
+    ts,
+    level: 'info',
+    message: `notification tap ${stage}`,
+    detail: JSON.stringify({
+      index: state?.index,
+      routes: state?.routes.map((route) => route.name)
+    })
+  })
+}
 
 export function useOpenNotificationRoute(): (target: NotificationNavigationTarget) => void {
   // `fromHome`: the conversation is opened over Home whatever the phone was on, so one Back returns there.
@@ -47,14 +66,17 @@ export function useOpenNotificationRoute(): (target: NotificationNavigationTarge
       // stack still naming the old screens would keep them beneath the conversation.
       const rootState = (): HostStackNavigationState | undefined =>
         container.isReady() ? container.getRootState() : undefined
+      const record = (stage: string): void => traceTap(stage, rootState())
+      record('tapped')
       if (aboveHome(rootState()) === 0) {
+        record('opened-from-home')
         open(target)
         return
       }
       let opened = false
       let off: (() => void) | undefined
       let timer: ReturnType<typeof setTimeout> | undefined
-      const settle = (): void => {
+      const settle = (via: string): void => {
         if (opened) {
           return
         }
@@ -63,13 +85,19 @@ export function useOpenNotificationRoute(): (target: NotificationNavigationTarge
         if (timer !== undefined) {
           clearTimeout(timer)
         }
+        record(`opened-after-${via}`)
         open(target)
+        // What the tap actually left behind, once the open has committed.
+        const watch = container.addListener('state', () => {
+          watch()
+          record('settled')
+        })
       }
       // A dismissal this navigator drops must not leave the tap unrouted.
-      timer = setTimeout(settle, 1_500)
+      timer = setTimeout(() => settle('deadline'), 1_500)
       off = container.addListener('state', () => {
         if (aboveHome(rootState()) === 0) {
-          settle()
+          settle('dismissed')
         }
       })
       router.dismissTo('/')
